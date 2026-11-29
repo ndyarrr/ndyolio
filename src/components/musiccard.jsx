@@ -8,7 +8,7 @@ import WithEaseCvr from '@cover/with ease.jpeg';
 import BadboyCvr from '@cover/Bad boy.jpeg';
 //mp3
 import Multo from '@mp3/Multo.mp3';
-import Ab from '@mp3/About You.mp3';
+import Ab from '@mp3/AboutYou.mp3';
 import Thngt from '@mp3/The Night Still Young.mp3';
 import WithEase from '@mp3/With ease.mp3';
 import Badboy from '@mp3/Bad boy.mp3';
