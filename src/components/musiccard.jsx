@@ -53,7 +53,8 @@ export default function MusicCard() {
     const audioRef = useRef(null);
     const barRef = useRef(null);
     const wasPlayingRef = useRef(false);
-    const [dragging, setDragging] = useState(false);
+    const draggingRef = useRef(false);
+    const seekPercentRef = useRef(0);
     const [index, setIndex] = useState(() =>
         Math.floor(Math.random() * playlist.length)
     );
@@ -72,16 +73,32 @@ export default function MusicCard() {
 
     const current = playlist[index];
 
-    const handleSeekByClientX = (clientX) => {
+    const getSeekPercentByClientX = (clientX) => {
         const bar = barRef.current;
-        const audio = audioRef.current;
-        if (!bar || !audio?.duration) return;
+        if (!bar) return null;
 
         const rect = bar.getBoundingClientRect();
-        const percent = clamp(((clientX - rect.left) / rect.width) * 100);
+        if (!rect.width) return null;
+        return clamp(((clientX - rect.left) / rect.width) * 100);
+    };
 
-        audio.currentTime = (percent / 100) * audio.duration;
+    const updateSeekPreview = (clientX) => {
+        const percent = getSeekPercentByClientX(clientX);
+        if (percent === null) return;
+
+        seekPercentRef.current = percent;
         setProgress(percent);
+    };
+
+    const finishSeek = (clientX) => {
+        if (typeof clientX === 'number') updateSeekPreview(clientX);
+
+        const audio = audioRef.current;
+        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = (seekPercentRef.current / 100) * audio.duration;
+        }
+
+        draggingRef.current = false;
     };
 
     useEffect(() => {
@@ -122,10 +139,6 @@ export default function MusicCard() {
             audio.pause();
             setPlaying(false);
         }
-    };
-
-    const handleSeek = (e) => {
-        handleSeekByClientX(e.clientX);
     };
 
     const next = () => {
@@ -178,23 +191,10 @@ export default function MusicCard() {
     const rafRef = useRef(null);
 
     useEffect(() => {
-        const move = (e) => dragging && handleSeek(e);
-        const up = () => setDragging(false);
-
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', up);
-
-        return () => {
-            window.removeEventListener('mousemove', move);
-            window.removeEventListener('mouseup', up);
-        };
-    }, [dragging]);
-
-    useEffect(() => {
         if (!playing) return;
         const smoothProgress = () => {
             const audio = audioRef.current;
-            if (audio && audio.duration) {
+            if (!draggingRef.current && audio && audio.duration) {
                 setProgress((audio.currentTime / audio.duration) * 100);
             }
             rafRef.current = requestAnimationFrame(smoothProgress);
@@ -264,24 +264,24 @@ export default function MusicCard() {
                     <span>{current.artist}</span>
                 </div>
 
-                <div className="progress-bar" ref={barRef}>
+                <div
+                    className="progress-bar"
+                    ref={barRef}
+                    onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        e.preventDefault();
+                        draggingRef.current = true;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        updateSeekPreview(e.clientX);
+                    }}
+                    onPointerMove={(e) => {
+                        if (draggingRef.current) updateSeekPreview(e.clientX);
+                    }}
+                    onPointerUp={(e) => finishSeek(e.clientX)}
+                    onPointerCancel={() => finishSeek()}
+                >
                     <div className="progress" style={{ width: `${progress}%` }}>
-                        <span
-                            className="dot"
-                            onMouseDown={(e) => {
-                                setDragging(true);
-                                handleSeek(e);
-                            }}
-                            onTouchStart={(e) => {
-                                setDragging(true);
-                                handleSeekByClientX(e.touches[0].clientX);
-                            }}
-                            onTouchMove={(e) => {
-                                if (!dragging) return;
-                                handleSeekByClientX(e.touches[0].clientX);
-                            }}
-                            onTouchEnd={() => setDragging(false)}
-                        />
+                        <span className="dot" />
                     </div>
                 </div>
 
