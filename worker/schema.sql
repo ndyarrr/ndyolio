@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS flame_supporters (
+  device_id TEXT PRIMARY KEY NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS flame_count_adjustments (
+  adjustment_key TEXT PRIMARY KEY NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount >= 0),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FaInstagram, FaPinterest } from "react-icons/fa";
+import { FaInstagram } from "react-icons/fa";
 import './css/contact.css';
+import FlameSupport from './FlameSupport';
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -133,7 +134,10 @@ export default function ContactForm() {
         </div>
       </div>
 
-      <div className="socials-container">
+      <div className="contact-social-column">
+        <FlameSupport />
+
+        <div className="socials-container">
         <h3 className="socials-title">Mari Terhubung!</h3>
         <p className="socials-desc">Temukan saya di platform berikut untuk berkolaborasi atau sekadar menyapa.</p>
 
@@ -166,6 +170,7 @@ export default function ContactForm() {
             <span className="social-name">Instagram</span>
             <span className="social-key">[I]</span>
           </a>
+        </div>
         </div>
       </div>
     </>

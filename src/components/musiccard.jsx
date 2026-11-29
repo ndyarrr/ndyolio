@@ -146,7 +146,6 @@ export default function MusicCard() {
 
         pendingSeekPercentRef.current = null;
         isSeekPendingRef.current = false;
-        setProgress(0);
         audio.load();
 
         if (hasInteracted && wasPlayingRef.current) {
@@ -379,6 +378,7 @@ export default function MusicCard() {
                     ref={audioRef}
                     src={current.src}
                     preload="metadata"
+                    onLoadStart={() => setProgress(0)}
                     onLoadedMetadata={handleLoadedMetadata}
                     onDurationChange={handleLoadedMetadata}
                     onSeeked={handleSeeked}
