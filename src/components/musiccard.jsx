@@ -55,6 +55,8 @@ export default function MusicCard() {
     const wasPlayingRef = useRef(false);
     const draggingRef = useRef(false);
     const seekPercentRef = useRef(0);
+    const pendingSeekPercentRef = useRef(null);
+    const isSeekPendingRef = useRef(false);
     const [index, setIndex] = useState(() =>
         Math.floor(Math.random() * playlist.length)
     );
@@ -90,21 +92,61 @@ export default function MusicCard() {
         setProgress(percent);
     };
 
+    const seekToPercent = (percent) => {
+        const audio = audioRef.current;
+        if (!audio) return;
+
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
+            pendingSeekPercentRef.current = percent;
+            return;
+        }
+
+        const targetTime = (percent / 100) * audio.duration;
+        pendingSeekPercentRef.current = null;
+        if (Math.abs(audio.currentTime - targetTime) < 0.05) {
+            isSeekPendingRef.current = false;
+            setProgress((audio.currentTime / audio.duration) * 100);
+            return;
+        }
+
+        isSeekPendingRef.current = true;
+        try {
+            audio.currentTime = targetTime;
+        } catch {
+            isSeekPendingRef.current = false;
+            setProgress((audio.currentTime / audio.duration) * 100);
+        }
+    };
+
     const finishSeek = (clientX) => {
         if (typeof clientX === 'number') updateSeekPreview(clientX);
 
-        const audio = audioRef.current;
-        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
-            audio.currentTime = (seekPercentRef.current / 100) * audio.duration;
-        }
-
+        seekToPercent(seekPercentRef.current);
         draggingRef.current = false;
+    };
+
+    const handleLoadedMetadata = () => {
+        if (pendingSeekPercentRef.current !== null) {
+            seekToPercent(pendingSeekPercentRef.current);
+        }
+    };
+
+    const handleSeeked = () => {
+        const audio = audioRef.current;
+        isSeekPendingRef.current = false;
+        pendingSeekPercentRef.current = null;
+        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+            setProgress((audio.currentTime / audio.duration) * 100);
+        }
     };
 
     useEffect(() => {
         const audio = audioRef.current;
         if (!audio) return;
 
+        pendingSeekPercentRef.current = null;
+        isSeekPendingRef.current = false;
+        setProgress(0);
         audio.load();
 
         if (hasInteracted && wasPlayingRef.current) {
@@ -194,7 +236,13 @@ export default function MusicCard() {
         if (!playing) return;
         const smoothProgress = () => {
             const audio = audioRef.current;
-            if (!draggingRef.current && audio && audio.duration) {
+            if (
+                !draggingRef.current &&
+                !isSeekPendingRef.current &&
+                pendingSeekPercentRef.current === null &&
+                audio &&
+                audio.duration
+            ) {
                 setProgress((audio.currentTime / audio.duration) * 100);
             }
             rafRef.current = requestAnimationFrame(smoothProgress);
@@ -330,6 +378,10 @@ export default function MusicCard() {
                 <audio
                     ref={audioRef}
                     src={current.src}
+                    preload="metadata"
+                    onLoadedMetadata={handleLoadedMetadata}
+                    onDurationChange={handleLoadedMetadata}
+                    onSeeked={handleSeeked}
                     onEnded={handleEnded}
                 />
             </div>
