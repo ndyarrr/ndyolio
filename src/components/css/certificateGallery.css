@@ -73,6 +73,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .certificate-card {
@@ -88,6 +90,7 @@
   border-radius: 3px;
   box-shadow: 5px 5px 0 var(--shadow-color);
   cursor: pointer;
+  -webkit-user-drag: none;
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms ease, background-color 200ms ease;
 }
 
@@ -372,7 +375,8 @@
   .certificate-heading-icon svg { width: 25px; }
   .certificate-heading-spark { font-size: 1.5rem; }
   .certificate-grid { grid-template-columns: 1fr; }
-  .certificate-card:not(:first-child) { display: none; }
+  .certificate-grid { touch-action: pan-y; }
+  .certificate-card:nth-child(n + 2) { display: none; }
   .certificate-card-content { min-height: 148px; }
 
   .retro-modal-window.certificate-preview-modal {

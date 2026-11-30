@@ -255,6 +255,19 @@
   z-index: 1;
 }
 
+/* Keep the certificate cards wide enough at medium desktop widths. */
+@media (max-width: 1440px) {
+  .about-bottom {
+    flex-direction: column;
+  }
+
+  .about-bottom > * {
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
+  }
+}
+
 /* Mobile responsive fixes */
 @media (max-width: 1024px) {
   .section {
@@ -334,6 +347,12 @@
     max-width: 100%;
     flex-direction: column;
     gap: 1.5rem;
+  }
+
+  .about-bottom > * {
+    align-self: stretch;
+    width: 100%;
+    max-width: none;
   }
 }
 
