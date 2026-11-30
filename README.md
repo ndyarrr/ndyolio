@@ -58,12 +58,11 @@ import WebCertificate from '../assets/certificates/web-certificate.png';
 },
 ```
 
-File PDF juga didukung tanpa perlu dikonversi ke gambar. Letakkan PDF di `src/assets/certificates/`, impor, lalu tandai formatnya sebagai `pdf`:
+PNG, JPG/JPEG, dan WebP ditampilkan langsung di modal, termasuk di mobile. PDF juga didukung: tambahkan properti `format: 'pdf'`; PDF memakai viewer browser di desktop, sedangkan di mobile tersedia tombol untuk membukanya di tab baru jika browser tidak mendukung pratinjau inline.
 
 ```js
 import WebCertificatePdf from '../assets/certificates/web-certificate.pdf';
 
-// Di dalam array certificates:
 {
   issuer: 'Nama penyelenggara',
   title: 'Nama sertifikat',
@@ -74,7 +73,7 @@ import WebCertificatePdf from '../assets/certificates/web-certificate.pdf';
 },
 ```
 
-Klik kartu untuk membuka gambar atau PDF di modal. PDF menggunakan viewer bawaan browser agar seluruh halaman dan kontrol PDF bisa dilihat; tersedia juga tautan untuk membuka file aslinya di tab baru. Properti `image` dapat dihilangkan jika file belum tersedia; modal akan menampilkan petunjuk bahwa file perlu ditambahkan. Untuk menghapus atau mengubah kartu, hapus atau edit objek terkait di array `certificates`.
+Klik kartu untuk membuka media di modal. Properti `image` dapat dihilangkan jika file belum tersedia; modal akan menampilkan petunjuk bahwa file perlu ditambahkan. Untuk menghapus atau mengubah kartu, hapus atau edit objek terkait di array `certificates`.
 
 ## Deploy ke Cloudflare Workers + D1
 

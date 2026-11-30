@@ -2,8 +2,8 @@ import WebsitePortfolio from '../assets/project/web/web_porto.png';
 import WebsiteEKantin from '../assets/project/web/e_kantin.png';
 import WebsiteEJurnal from '../assets/project/web/e_jurnal.png';
 
-import Sic8s1 from '../assets/certificates/sic8s1.pdf';
-import Meta4Sec from '../assets/certificates/meta4sec.pdf';
+import Sic8s1 from '../assets/certificates/sic8s1.png';
+import Meta4Sec from '../assets/certificates/meta4sec.png';
 
 /**
  * Pusat konfigurasi konten portfolio.
@@ -39,7 +39,15 @@ export const projects = [
 export const certificates = [
   // Impor gambar sertifikat dari src/assets/certificates, lalu tambahkan data:
   // import SamsungCertificate from '../assets/certificates/samsung.png';
-  // Untuk PDF, impor file .pdf dan set format: 'pdf'.
+  // {
+  //   issuer: 'Samsung',
+  //   title: 'Innovation Campus',
+  //   type: 'Participant',
+  //   year: '2026',
+  //   image: SamsungCertificate,
+  // },
+  // Untuk PDF, gunakan import file .pdf dan tambahkan format: 'pdf'.
+  // PDF tampil di viewer browser pada desktop dan menyediakan tombol buka PDF di mobile.
   // import SamsungCertificatePdf from '../assets/certificates/samsung.pdf';
   // {
   //   issuer: 'Samsung',
@@ -55,7 +63,6 @@ export const certificates = [
     type: 'Participant',
     year: '2026',
     image: Sic8s1,
-    format: 'pdf',
   },
   {
     issuer: 'Meta 4 Sec Capture The Flag',
@@ -63,6 +70,5 @@ export const certificates = [
     type: 'Participant',
     year: '2026',
     image: Meta4Sec,
-    format: 'pdf',
   }
 ];

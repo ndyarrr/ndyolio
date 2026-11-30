@@ -9,66 +9,47 @@ export default function CertificateGallery({ items = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const gridRef = useRef(null);
-  const pointerStart = useRef(null);
-  const suppressCardClick = useRef(false);
-  const wheelResetTimer = useRef(null);
-  const wheelLocked = useRef(false);
 
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return undefined;
 
     const handleWheel = (event) => {
-      const horizontalDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY)
-        ? event.deltaX
-        : event.shiftKey ? event.deltaY : 0;
-      if (!horizontalDelta) return;
-
+      if (!event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       event.preventDefault();
-      if (wheelLocked.current) return;
-
-      wheelLocked.current = true;
-      setActiveIndex((current) => (current + (horizontalDelta > 0 ? 1 : -1) + items.length) % items.length);
-      window.clearTimeout(wheelResetTimer.current);
-      wheelResetTimer.current = window.setTimeout(() => {
-        wheelLocked.current = false;
-      }, 220);
+      grid.scrollBy({ left: event.deltaY, behavior: 'smooth' });
     };
 
     grid.addEventListener('wheel', handleWheel, { passive: false });
-    return () => {
-      grid.removeEventListener('wheel', handleWheel);
-      window.clearTimeout(wheelResetTimer.current);
-    };
-  }, [items.length]);
+    return () => grid.removeEventListener('wheel', handleWheel);
+  }, []);
 
   const move = (direction) => {
-    setActiveIndex((current) => (current + direction + items.length) % items.length);
+    if (!items.length || !gridRef.current) return;
+    const nextIndex = Math.max(0, Math.min(items.length - 1, activeIndex + direction));
+    const track = gridRef.current.querySelector('.certificate-track');
+    const nextCard = track?.children[nextIndex];
+    if (!nextCard) return;
+
+    gridRef.current.scrollTo({ left: nextCard.offsetLeft, behavior: 'smooth' });
   };
 
-  const handlePointerDown = (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    pointerStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-    suppressCardClick.current = false;
+  const handleSliderScroll = (event) => {
+    const grid = event.currentTarget;
+    const track = grid.querySelector('.certificate-track');
+    if (!track?.children.length) return;
+
+    let closestIndex = 0;
+    let closestDistance = Infinity;
+    Array.from(track.children).forEach((card, index) => {
+      const distance = Math.abs(card.offsetLeft - grid.scrollLeft);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closestIndex = index;
+      }
+    });
+    setActiveIndex(closestIndex);
   };
-
-  const handlePointerUp = (event) => {
-    const start = pointerStart.current;
-    if (!start || start.pointerId !== event.pointerId) return;
-
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
-    pointerStart.current = null;
-
-    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
-
-    suppressCardClick.current = true;
-    move(deltaX < 0 ? 1 : -1);
-  };
-
-  const visibleItems = items.length
-    ? Array.from({ length: Math.min(items.length, 3) }, (_, offset) => items[(activeIndex + offset) % items.length])
-    : [];
 
   return (
     <section className="certificate-gallery" aria-labelledby="certificate-heading">
@@ -86,20 +67,12 @@ export default function CertificateGallery({ items = [] }) {
           <div
             className="certificate-grid"
             ref={gridRef}
-            onPointerDown={handlePointerDown}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={() => { pointerStart.current = null; }}
-            onClickCapture={(event) => {
-              if (suppressCardClick.current) {
-                event.preventDefault();
-                event.stopPropagation();
-                suppressCardClick.current = false;
-              }
-            }}
+            onScroll={handleSliderScroll}
+            tabIndex={0}
+            aria-label="Geser untuk melihat sertifikat"
           >
-            {visibleItems.map((item, offset) => {
-              const itemIndex = (activeIndex + offset) % items.length;
-              return (
+            <div className="certificate-track">
+              {items.map((item, itemIndex) => (
                 <button
                   className={`certificate-card certificate-card--${accents[itemIndex % accents.length]}`}
                   key={`${item.title}-${itemIndex}`}
@@ -125,8 +98,8 @@ export default function CertificateGallery({ items = [] }) {
                     </span>
                   </span>
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
           <footer className="certificate-controls">
@@ -186,9 +159,24 @@ export default function CertificateGallery({ items = [] }) {
               </div>
             )}
             {selectedItem.image && (
-              <a className="certificate-open-image" href={selectedItem.image} target="_blank" rel="noreferrer">
-                {selectedItem.format === 'pdf' ? 'Buka PDF di tab baru' : 'Buka gambar asli'} <ExternalLink size={15} />
-              </a>
+              selectedItem.format === 'pdf' ? (
+                <a className="certificate-open-image certificate-open-pdf" href={selectedItem.image} target="_blank" rel="noopener noreferrer">
+                  Buka PDF di tab baru <ExternalLink size={15} />
+                </a>
+              ) : (
+                <a className="certificate-open-image" href={selectedItem.image} target="_blank" rel="noopener noreferrer">
+                  Buka gambar asli <ExternalLink size={15} />
+                </a>
+              )
+            )}
+            {selectedItem.format === 'pdf' && (
+              <div className="certificate-mobile-pdf-fallback">
+                <FileBadge size={32} aria-hidden="true" />
+                <p>Pratinjau PDF mungkin tidak tersedia di browser mobile.</p>
+                <a href={selectedItem.image} target="_blank" rel="noopener noreferrer">
+                  Buka PDF <ExternalLink size={16} />
+                </a>
+              </div>
             )}
           </div>
         )}
