@@ -1,12 +1,13 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import './css/modal.css';
 
-export default function RetroModal({ isOpen, onClose, title, children }) {
+export default function RetroModal({ isOpen, onClose, title, children, className = '' }) {
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="retro-modal-overlay" onClick={onClose}>
-      <div className="retro-modal-window neobrutal-card" onClick={(e) => e.stopPropagation()}>
+      <div className={`retro-modal-window neobrutal-card ${className}`.trim()} onClick={(e) => e.stopPropagation()}>
         {/* Title Bar */}
         <div className="window-header">
           <div className="window-dots">
@@ -22,6 +23,7 @@ export default function RetroModal({ isOpen, onClose, title, children }) {
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

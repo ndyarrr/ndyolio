@@ -7,7 +7,8 @@ import LogoGallery from './components/logoClick.jsx';
 import AboutCard from './components/aboutcard1.jsx';
 import QuotesCard from './components/aboutcard2.jsx';
 import MusicCard from './components/musiccard.jsx';
-import CardAchiv from './components/cardAchiv.jsx';
+import CertificateGallery from './components/CertificateGallery.jsx';
+import { certificates } from './data/portfolioConfig.js';
 import CardEdu from './components/cardEducation.jsx';
 import ProjectSlider from './components/projectContainer.jsx';
 import PixelBlast from './components/PixelBlast';
@@ -163,14 +164,7 @@ export default function App() {
             </div>
             
             <div className="about-bottom">
-              <CardAchiv
-                title="Achievements"
-                items={[
-                  "Coming soon",
-                  "",
-                  "",
-                ]}
-              />
+              <CertificateGallery items={certificates} />
 
               <CardEdu
                 title="Education"

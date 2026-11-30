@@ -15,6 +15,67 @@ The React Compiler is not enabled on this template because of its impact on dev 
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 
+## Mengelola konten portfolio
+
+Data kartu project dan sertifikat disimpan terpusat di **`src/data/portfolioConfig.js`**. Untuk menambah, mengubah, atau menghapus konten, edit file tersebut—tidak perlu mengubah komponen tampilan.
+
+### Project
+
+Simpan gambar/video di dalam `src/assets/`, lalu impor aset di bagian atas `portfolioConfig.js`. Tambahkan satu objek ke array `projects`:
+
+```js
+import ProjectPreview from '../assets/project/web/project-preview.png';
+
+// Di dalam array projects:
+{
+  type: 'image', // 'image' atau 'video'
+  category: 'app-web-game', // 'app-web-game' atau 'video-editing'
+  src: ProjectPreview,
+  name: 'Nama Project',
+  date: '2026-01-30', // format YYYY-MM-DD
+  purpose: 'Penjelasan singkat tentang project',
+},
+```
+
+Untuk project video, gunakan `type: 'video'` dan impor file videonya sebagai `src`. Opsional, tambahkan `thumbnail: ProjectThumbnail` dan impor gambar thumbnail. Project akan muncul pada kategori yang sesuai di navigasi kartu project.
+
+Hapus satu objek dari `projects` untuk menghapus kartunya; ubah `name`, `date`, atau `purpose` untuk memperbarui penjelasan.
+
+### Sertifikat dan aktivitas
+
+Letakkan gambar di `src/assets/certificates/`, impor, lalu tambahkan objek ke array `certificates`:
+
+```js
+import WebCertificate from '../assets/certificates/web-certificate.png';
+
+// Di dalam array certificates:
+{
+  issuer: 'Nama penyelenggara',
+  title: 'Nama sertifikat atau aktivitas',
+  type: 'Participant', // misalnya: Participant, Winner, Workshop
+  year: '2026',
+  image: WebCertificate,
+},
+```
+
+File PDF juga didukung tanpa perlu dikonversi ke gambar. Letakkan PDF di `src/assets/certificates/`, impor, lalu tandai formatnya sebagai `pdf`:
+
+```js
+import WebCertificatePdf from '../assets/certificates/web-certificate.pdf';
+
+// Di dalam array certificates:
+{
+  issuer: 'Nama penyelenggara',
+  title: 'Nama sertifikat',
+  type: 'Participant',
+  year: '2026',
+  image: WebCertificatePdf,
+  format: 'pdf',
+},
+```
+
+Klik kartu untuk membuka gambar atau PDF di modal. PDF menggunakan viewer bawaan browser agar seluruh halaman dan kontrol PDF bisa dilihat; tersedia juga tautan untuk membuka file aslinya di tab baru. Properti `image` dapat dihilangkan jika file belum tersedia; modal akan menampilkan petunjuk bahwa file perlu ditambahkan. Untuk menghapus atau mengubah kartu, hapus atau edit objek terkait di array `certificates`.
+
 ## Deploy ke Cloudflare Workers + D1
 
 Counter api semangat menggunakan D1 (SQLite) dan cookie first-party untuk membatasi satu dukungan per browser/device. Untuk mengaktifkannya:

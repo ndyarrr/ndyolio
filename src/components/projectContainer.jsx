@@ -1,47 +1,11 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import "./css/projectContainer.css";
-import WebsitePorttofolio from "../assets/project/web/web_porto.png";
-import WebsiteEKantin from "../assets/project/web/e_kantin.png";
-import WebsiteEJurnal from "../assets/project/web/e_jurnal.png";
+import { projects as allProjects } from "../data/portfolioConfig";
 
 export default function ProjectSlider() {
     const scrollRef = useRef(null);
     const [activeFolder, setActiveFolder] = useState("all");
     const [lightboxProject, setLightboxProject] = useState(null);
-
-    // ==========================================
-    // DATA PROJECT ANDA
-    // ==========================================
-    // Anda bisa menambah, mengedit, atau menghapus projek di sini.
-    // Properti 'category' harus berupa "app-web-game" atau "video-editing".
-    const allProjects = [
-        {
-            type: "image",
-            category: "app-web-game",
-            src: WebsitePorttofolio,
-            name: "Website Portfolio",
-            date: "2025-12-15",
-            purpose: "Menampilkan karya desain web"
-        },
-        {
-            type: "image",
-            category: "app-web-game",
-            src: WebsiteEKantin,
-            name: "E-Kantin Management",
-            date: "2026-4-21",
-            purpose: "Menyajikan sistem manajemen kantin digital"
-        },
-
-        {
-            type: "image",
-            category: "app-web-game",
-            src: WebsiteEJurnal,
-            name: "E-Jurnal Management",
-            date: "2026-11-17",
-            purpose: "Menyajikan manajemen jurnal digital untuk sekolah"
-        }
-        
-    ];
 
     // Filter projek berdasarkan folder navigasi kiri
     const projects = activeFolder === "all" 
