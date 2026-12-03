@@ -163,7 +163,7 @@ export default function ContactForm() {
             <span className="social-key">[G]</span>
           </a>
 
-          <a href="https://instagram.com" className="social-card instagram neobrutal-card" target="_blank" rel="noopener noreferrer">
+          <a href="https://www.instagram.com/ndydod?jplx=MTVvaHRnaTc2ZzJpbw==" className="social-card instagram neobrutal-card" target="_blank" rel="noopener noreferrer">
             <span className="social-icon">
               <FaInstagram />
             </span>
