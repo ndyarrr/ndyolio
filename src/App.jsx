@@ -15,6 +15,7 @@ import PixelBlast from './components/PixelBlast';
 import ContactForm from './components/ContactForm';
 import Marquee from './components/Marquee';
 import RetroModal from './components/RetroModal';
+import CollaborativeBuildIntro from './components/CollaborativeBuildIntro';
 
 const getAge = (birthDateString) => {
   const today = new Date();
@@ -46,6 +47,7 @@ export default function App() {
 
   return (
     <>
+      <CollaborativeBuildIntro />
       <div className="bg-canvas-wrapper">
         <PixelBlast
           variant="circle"

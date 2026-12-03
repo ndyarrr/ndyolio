@@ -253,6 +253,17 @@
     box-shadow: 2px 2px 0 var(--border-color);
 }
 
+.music-attribution {
+    width: 100%;
+    margin: 14px 0 0;
+    color: inherit;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    line-height: 1.5;
+    text-align: center;
+    opacity: 0.68;
+}
+
 /* Floating Action Button Trigger (Mobile Only) */
 .floating-music-trigger {
     display: none;

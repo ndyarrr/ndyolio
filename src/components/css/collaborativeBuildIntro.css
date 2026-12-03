@@ -1,0 +1,121 @@
+/* Document-anchored layer: selection boxes scroll natively with the page. */
+.portfolio-build-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+/* Cursors behave like remote pointers and stay in the viewport. */
+.build-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.build-cursor > svg {
+  width: 19px;
+  height: 24px;
+  flex: 0 0 19px;
+  filter: drop-shadow(0 1px 1px #12121240);
+}
+
+.build-cursor > span {
+  margin: 15px 0 0 -2px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  background: var(--cursor-color);
+  box-shadow: 0 2px 4px #12121220;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.build-selection {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  border: 1px solid var(--build-color, #e8795d);
+  opacity: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  will-change: transform, width, height, opacity;
+}
+
+.build-selection::before {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid color-mix(in srgb, var(--build-color, #e8795d) 32%, transparent);
+  content: '';
+}
+
+.build-selection-label {
+  position: absolute;
+  top: -19px;
+  left: -1px;
+  max-width: 240px;
+  overflow: hidden;
+  padding: 3px 5px;
+  background: var(--build-color, #e8795d);
+  color: #fff;
+  font: 7px 'Space Mono', monospace;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.build-selection.is-edge-top .build-selection-label {
+  top: 3px;
+  left: 3px;
+}
+
+.build-selection > i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border: 1px solid #fff;
+  background: var(--build-color, #e8795d);
+  box-sizing: border-box;
+}
+
+.build-selection > i:nth-of-type(1) { top: -3px; left: -3px; }
+.build-selection > i:nth-of-type(2) { top: -3px; right: -3px; }
+.build-selection > i:nth-of-type(3) { bottom: -3px; left: -3px; }
+.build-selection > i:nth-of-type(4) { right: -3px; bottom: -3px; }
+
+@media (max-width: 600px) {
+  .build-cursor > svg {
+    width: 16px;
+    height: 21px;
+    flex-basis: 16px;
+  }
+
+  .build-cursor > span {
+    margin-top: 13px;
+    padding: 4px 6px;
+    font-size: 7px;
+  }
+
+  .build-selection-label {
+    max-width: 170px;
+    font-size: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-build-layer { display: none; }
+}

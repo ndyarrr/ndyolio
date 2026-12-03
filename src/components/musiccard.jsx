@@ -374,6 +374,10 @@ export default function MusicCard() {
                     </button>
                 </div>
 
+                <p className="music-attribution">
+                    Musik dan cover © pemilik hak masing-masing. Ditampilkan untuk keperluan portofolio.
+                </p>
+
                 <audio
                     ref={audioRef}
                     src={current.src}

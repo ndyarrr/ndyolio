@@ -143,8 +143,11 @@
     overflow-x: auto;
     overflow-y: hidden;
     scroll-behavior: smooth;
-    touch-action: pan-x;
+    /* Allow vertical page scrolling when a swipe starts on the track, while
+       still letting horizontal swipes move the project cards. */
+    touch-action: pan-x pan-y;
     -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
     padding: 6px 24px;
     mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 64px), transparent);
     -webkit-mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 64px), transparent);
