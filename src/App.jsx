@@ -35,7 +35,7 @@ const aboutData = {
   umur: `${age} Tahun`,
   alamat: 'Tulungagung, Jawa Timur, Indonesia',
   email: 'itzfanzzzzz@gmail.com',
-  skill: 'Frontend Developer, Vite, React, Node',
+  skill: 'Full Stack, React, Shell Scripting, Laravel',
 };
 
 export default function App() {

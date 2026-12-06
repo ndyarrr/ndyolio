@@ -4,6 +4,7 @@ import WebsiteEJurnal from '../assets/project/web/e_jurnal.png';
 
 import Sic8s1 from '../assets/certificates/sic8s1.png';
 import Meta4Sec from '../assets/certificates/meta4sec.png';
+import HackTheWeb from '../assets/certificates/hacktheweb.png';
 
 /**
  * Pusat konfigurasi konten portfolio.
@@ -70,5 +71,12 @@ export const certificates = [
     type: 'Participant',
     year: '2026',
     image: Meta4Sec,
+  },
+  {
+    issuer: 'Hack The Web 2',
+    title: 'Sertifikat Keahlian',
+    type: 'Participant',
+    year: '2026',
+    image: HackTheWeb,
   }
 ];

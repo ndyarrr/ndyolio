@@ -326,6 +326,7 @@
 
 .project-path {
   flex-grow: 1;
+  min-width: 0;
   font-family: 'Space Mono', monospace;
   font-size: 0.75rem;
   font-weight: 700;
@@ -336,12 +337,145 @@
   border-radius: 4px;
   margin: 0;
   box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  box-sizing: border-box;
+  outline-offset: 2px;
+}
+
+.project-path-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  align-self: center;
+  fill: none;
+  stroke: var(--text-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.project-path:focus {
+  outline: 2px solid var(--accent-orange);
+}
+
+.path-go-btn {
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 4px;
+  background: var(--accent-orange);
+  color: #fff;
+  box-shadow: 2px 2px 0 var(--border-color);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.path-go-btn:hover {
+  filter: brightness(1.08);
+}
+
+.path-go-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.project-path-error {
+  flex: 0 0 100%;
+  min-height: 190px;
+  padding: 24px;
   box-sizing: border-box;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  border: 2px solid #e5484d;
+  border-radius: 8px;
+  background: rgba(229, 72, 77, 0.08);
+  color: #e5484d;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.project-folder-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 190px;
+  min-height: 150px;
+  padding: 20px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text-color);
+  box-shadow: 4px 4px 0 var(--shadow-color);
+  font-family: 'Space Mono', monospace;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.project-folder-card::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  width: 48px;
+  height: 8px;
+  border: 2px solid var(--border-color);
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent-yellow);
+}
+
+.project-folder-card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 8px 8px 0 var(--shadow-color);
+  border-color: var(--accent-orange);
+}
+
+.project-folder-icon {
+  width: 36px;
+  height: 36px;
+  fill: none;
+  stroke: var(--accent-orange);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.project-folder-name {
+  font-size: 0.8rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.project-folder-meta {
+  font-size: 0.65rem;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.project-directory-empty {
+  flex: 0 0 100%;
+  align-self: stretch;
+  min-height: 150px;
+  display: grid;
+  place-items: center;
+  color: var(--text-color);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+.path-error-prompt {
+  opacity: 0.7;
 }
 
 /* Monospace Scroll Instruction Hint Badge */
@@ -411,6 +545,23 @@
   .project-path {
     font-size: 0.65rem;
     padding: 4px 8px;
+  }
+  .path-go-btn {
+    padding: 0 8px;
+    font-size: 0.65rem;
+  }
+  .project-path-error {
+    min-height: 150px;
+    padding: 16px;
+    font-size: 0.7rem;
+  }
+  .project-folder-card {
+    width: 160px;
+    min-height: 130px;
+    padding: 16px 12px 12px;
+  }
+  .project-folder-name {
+    font-size: 0.7rem;
   }
   .scroll-hint {
     display: none;
