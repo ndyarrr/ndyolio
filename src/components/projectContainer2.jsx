@@ -80,7 +80,7 @@ export default function ProjectSlider() {
             <div className="project-header" style={{ position: 'relative' }}>
                 <span className="project-tag">Edit</span>
                 <h2 className="project-title">Project Saya</h2>
-                <span className="scroll-hint" style={{ backgroundColor: 'var(--accent-purple)', color: '#FFFFFF' }}>SHIFT + SCROLL 🖱️</span>
+                <span className="scroll-hint" style={{ backgroundColor: 'var(--accent-purple)', color: '#FFFFFF' }}>SHIFT + SCROLL</span>
             </div>
             
             {/* Folder path */}

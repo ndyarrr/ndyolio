@@ -35,7 +35,7 @@ export default function ProjectSlider() {
             <div className="project-header" style={{ position: 'relative' }}>
                 <span className="project-tag">Explorer</span>
                 <h2 className="project-title">Project</h2>
-                <span className="scroll-hint">SHIFT + SCROLL 🖱️</span>
+                <span className="scroll-hint">SHIFT + SCROLL</span>
             </div>
             
             {/* Path Navigation Bar */}
