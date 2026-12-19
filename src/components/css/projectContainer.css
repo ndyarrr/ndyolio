@@ -1142,7 +1142,22 @@
 
   .lightbox-window {
     max-width: 95vw;
-    max-height: 85vh;
+    max-height: 85dvh;
+  }
+
+  .lightbox-window.is-description-active {
+    width: 95vw;
+    height: min(82dvh, 640px);
+    max-height: 85dvh;
+  }
+
+  .lightbox-window.is-description-active .lightbox-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .lightbox-window.is-description-active .lightbox-sizer {
+    display: none;
   }
 
   .lightbox-titlebar {

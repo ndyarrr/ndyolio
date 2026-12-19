@@ -112,10 +112,13 @@ export default function CollaborativeBuildIntro() {
         ? Array.from(document.querySelectorAll(config.selector))
         : [document.querySelector(config.selector)].filter(Boolean);
       if (!nodes.length) return;
-      if (nodes.every((node) => window.getComputedStyle(node).display === 'none')) return;
+      const visibleNodes = nodes.filter(
+        (node) => window.getComputedStyle(node).display !== 'none' && node.getClientRects().length > 0
+      );
+      if (!visibleNodes.length) return;
       pieces.push({
-        el: nodes[0],
-        els: nodes,
+        el: visibleNodes[0],
+        els: visibleNodes,
         label: config.label,
         cursor: config.cursor,
         auto: Boolean(config.auto),
@@ -476,40 +479,55 @@ export default function CollaborativeBuildIntro() {
         .to(cursor, { scale: 0.86, duration: 0.07, yoyo: true, repeat: 1 }, 0.42);
     };
 
-    const nextPending = () => pieces.find((piece) => !piece.built && !piece.reserved);
+    const hasPending = () => pieces.some((piece) => !piece.built && !piece.reserved);
 
     const pump = () => {
       if (finished) return;
 
+      const triggerBottom = viewportHeight * 0.98;
       let started = false;
-      while (activeCount < MAX_ACTIVE) {
-        const piece = nextPending();
-        if (!piece) break;
+      let deferredForCursor = false;
 
-        // One collaborator cannot place two pieces at once.
-        if (activeCursors.has(piece.cursor)) break;
+      for (let i = 0; i < pieces.length; i += 1) {
+        const piece = pieces[i];
+        if (piece.built || piece.reserved) continue;
 
         const rect = piece.el.getBoundingClientRect();
+        // Skip nodes that became hidden dynamically (e.g. responsive CSS changes).
+        if (rect.width === 0 && rect.height === 0) {
+          revealPieceInstantly(piece);
+          continue;
+        }
         if (rect.bottom < 0) {
           revealPieceInstantly(piece);
           continue;
         }
-        if (rect.top > window.innerHeight * 0.92) break;
-        if (!piece.auto && !hasScrolled) break;
+        if (rect.top > triggerBottom) continue;
+        if (!piece.auto && !hasScrolled) continue;
+
+        if (activeCount >= MAX_ACTIVE) break;
+        // One collaborator cannot place two pieces at once; let other
+        // collaborators continue placing visible pieces in parallel.
+        if (activeCursors.has(piece.cursor)) {
+          deferredForCursor = true;
+          continue;
+        }
 
         revealPiece(piece);
         started = true;
         break;
       }
 
-      if (!nextPending() && activeCount === 0) {
+      if (!hasPending() && activeCount === 0) {
         if (!finished) finish();
         return;
       }
 
-      // Let the next collaborator join shortly after this one, so a few pieces
-      // go up in parallel without all cursors moving in lockstep.
-      if (started && activeCount < MAX_ACTIVE) scheduleNext(110);
+      // Let the next collaborator join shortly after this one, or retry once
+      // a busy collaborator becomes available.
+      if ((started && activeCount < MAX_ACTIVE) || (deferredForCursor && activeCount > 0)) {
+        scheduleNext(110);
+      }
     };
 
     const scheduleNext = (delay) => {
@@ -587,13 +605,23 @@ export default function CollaborativeBuildIntro() {
       }, 420);
     });
 
+    const onLoad = () => {
+      viewportWidth = window.innerWidth;
+      viewportHeight = window.innerHeight;
+      scrollX = window.scrollX;
+      scrollY = window.scrollY;
+      requestPump();
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
+    window.addEventListener('load', onLoad, { once: true });
     motionQuery.addEventListener?.('change', onMotionChange);
 
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener('load', onLoad);
       motionQuery.removeEventListener?.('change', onMotionChange);
       gsap.ticker.remove(updateIdleOrbit);
       window.cancelAnimationFrame(rafId);

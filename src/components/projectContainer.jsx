@@ -525,9 +525,11 @@ function ProjectLightbox({ project, onClose }) {
         if (e.target === e.currentTarget) onClose();
     };
 
+    const isOnDescriptionSlide = slides[currentIndex]?.kind === "description";
+
     return (
         <div className="lightbox-backdrop" onClick={handleBackdropClick}>
-            <div className="lightbox-window">
+            <div className={`lightbox-window${isOnDescriptionSlide ? " is-description-active" : ""}`}>
                 {/* Retro Window Title Bar */}
                 <div className="lightbox-titlebar">
                     <div className="lightbox-dots">
