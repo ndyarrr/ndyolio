@@ -112,6 +112,7 @@ export default function CollaborativeBuildIntro() {
         ? Array.from(document.querySelectorAll(config.selector))
         : [document.querySelector(config.selector)].filter(Boolean);
       if (!nodes.length) return;
+      if (nodes.every((node) => window.getComputedStyle(node).display === 'none')) return;
       pieces.push({
         el: nodes[0],
         els: nodes,
@@ -134,10 +135,35 @@ export default function CollaborativeBuildIntro() {
     let finished = false;
     let activeCount = 0;
     let hasScrolled = window.scrollY > 0;
+    let introReady = false;
+    let orbitTime = 0;
+    const exitState = { progress: 0 };
+    let exitTween;
+    let viewportWidth = window.innerWidth;
+    let viewportHeight = window.innerHeight;
+    let scrollX = window.scrollX;
+    let scrollY = window.scrollY;
+    const orbitSeeds = CURSORS.map((_, index) => {
+      const baseAngle = (index / CURSORS.length) * Math.PI * 2;
+      return {
+        speed: 0.55 + Math.random() * 0.22,
+        freqY: 0.94 + Math.random() * 0.14,
+        wobbleFreq: 0.45 + Math.random() * 0.35,
+        phaseX: baseAngle + (Math.random() - 0.5) * 0.35,
+        phaseY: baseAngle + (Math.random() - 0.5) * 0.35,
+        radiusScale: 0.88 + Math.random() * 0.22,
+      };
+    });
 
     const clamp = gsap.utils.clamp;
     const activeCursors = new Set();
     const trackedEls = CURSORS.map(() => null);
+    const cursorPos = CURSORS.map((cursor) => ({
+      x: viewportWidth * cursor.x,
+      y: viewportHeight * cursor.y,
+    }));
+    const cursorSetX = cursors.map((cursor) => gsap.quickSetter(cursor, 'x', 'px'));
+    const cursorSetY = cursors.map((cursor) => gsap.quickSetter(cursor, 'y', 'px'));
 
     // Elements inside a `position: fixed` ancestor (the navbar) need a fixed
     // selection box; everything else is placed in page coordinates so the
@@ -158,29 +184,44 @@ export default function CollaborativeBuildIntro() {
       return { left, top, right, bottom, width: right - left, height: bottom - top };
     };
 
-    const placeSelection = (index, rect, fixed) => {
+    const placeSelection = (index, rect, fixed, includeSize = true) => {
       const box = selections[index];
       if (!box) return;
-      gsap.set(box, {
+      const props = {
         position: fixed ? 'fixed' : 'absolute',
-        x: fixed ? rect.left - 8 : rect.left + window.scrollX - 8,
-        y: fixed ? rect.top - 8 : rect.top + window.scrollY - 8,
-        width: Math.max(rect.width + 16, 26),
-        height: Math.max(rect.height + 16, 26),
-      });
+        x: fixed ? rect.left - 8 : rect.left + scrollX - 8,
+        y: fixed ? rect.top - 8 : rect.top + scrollY - 8,
+      };
+      if (includeSize) {
+        props.width = Math.max(rect.width + 16, 26);
+        props.height = Math.max(rect.height + 16, 26);
+      }
+      gsap.set(box, props);
       box.classList.toggle('is-edge-top', rect.top < 24);
     };
 
-    // Only needed while the element itself is being dragged into place. Once
-    // the piece is built, the box is page-anchored and scrolls natively.
+    // Batch all DOM reads before writes so parallel builds never trigger
+    // forced synchronous reflows (read-write-read-write thrashing).
     const syncSelections = () => {
-      let active = false;
+      const measurements = [];
       trackedEls.forEach((tracked, index) => {
         if (!tracked) return;
-        active = true;
-        placeSelection(index, measureRect(tracked.els), tracked.fixed);
+        measurements.push({
+          index,
+          rect: measureRect(tracked.els),
+          fixed: tracked.fixed,
+        });
       });
-      selectionSyncId = active ? window.requestAnimationFrame(syncSelections) : 0;
+
+      if (!measurements.length) {
+        selectionSyncId = 0;
+        return;
+      }
+
+      measurements.forEach(({ index, rect, fixed }) => {
+        placeSelection(index, rect, fixed, false);
+      });
+      selectionSyncId = window.requestAnimationFrame(syncSelections);
     };
 
     const startSelectionSync = () => {
@@ -196,9 +237,13 @@ export default function CollaborativeBuildIntro() {
     const setCursorHome = () => {
       cursors.forEach((cursor, index) => {
         if (!cursor) return;
+        const x = viewportWidth * CURSORS[index].x;
+        const y = viewportHeight * CURSORS[index].y;
+        cursorPos[index].x = x;
+        cursorPos[index].y = y;
         gsap.set(cursor, {
-          x: window.innerWidth * CURSORS[index].x,
-          y: window.innerHeight * CURSORS[index].y,
+          x,
+          y,
           scale: 1,
           autoAlpha: 0,
         });
@@ -218,18 +263,87 @@ export default function CollaborativeBuildIntro() {
       });
     };
 
+    const updateIdleOrbit = (_time, deltaTime) => {
+      if (!introReady) return;
+      const dt = Math.min(deltaTime || 16.67, 50) / 1000;
+      const spiral = exitState.progress;
+      orbitTime += dt * (1 + spiral * 1.15);
+
+      const cx = viewportWidth * 0.5;
+      const cy = viewportHeight * 0.5;
+      const radiusBoost = 1 + spiral * 1.85;
+      const rx = Math.min(viewportWidth * 0.43, 640) * radiusBoost;
+      const ry = Math.min(viewportHeight * 0.38, 380) * radiusBoost;
+      const lerp = 1 - Math.exp(-dt * (4.2 + spiral * 3.5));
+
+      for (let index = 0; index < cursors.length; index += 1) {
+        if (!cursors[index] || activeCursors.has(index)) continue;
+        const seed = orbitSeeds[index];
+        const rawX =
+          cx +
+          Math.cos(orbitTime * seed.speed + seed.phaseX) * rx * seed.radiusScale +
+          Math.sin(orbitTime * seed.wobbleFreq + seed.phaseY) * (rx * 0.24);
+        const rawY =
+          cy +
+          Math.sin(orbitTime * seed.speed * seed.freqY + seed.phaseY) * ry * seed.radiusScale +
+          Math.cos(orbitTime * seed.wobbleFreq * 0.85 + seed.phaseX) * (ry * 0.26);
+
+        const targetX = spiral > 0 ? rawX : clamp(24, viewportWidth - 96, rawX);
+        const targetY = spiral > 0 ? rawY : clamp(44, viewportHeight - 48, rawY);
+        const pos = cursorPos[index];
+        pos.x += (targetX - pos.x) * lerp;
+        pos.y += (targetY - pos.y) * lerp;
+
+        cursorSetX[index](pos.x);
+        cursorSetY[index](pos.y);
+      }
+    };
+
     const finish = () => {
       if (finished) return;
       finished = true;
-      finishCall = gsap.delayedCall(0.9, () => {
+      activeCursors.clear();
+      gsap.to(cursors, {
+        autoAlpha: 1,
+        scale: 1,
+        duration: 0.35,
+        overwrite: 'auto',
+      });
+
+      finishCall = gsap.delayedCall(1.0, () => {
         stopSelectionSync();
-        gsap.to([...cursors, ...selections], { autoAlpha: 0, duration: 0.5, stagger: 0.04, overwrite: true });
-        gsap.to(layer, { autoAlpha: 0, duration: 0.45, delay: 0.2, overwrite: true });
+        gsap.to(selections, { autoAlpha: 0, duration: 0.35, stagger: 0.03, overwrite: true });
+
+        exitTween = gsap.to(exitState, {
+          progress: 1,
+          duration: 1.4,
+          ease: 'power2.in',
+        });
+
+        gsap.to(cursors, {
+          scale: 0.72,
+          autoAlpha: 0,
+          duration: 0.95,
+          delay: 0.35,
+          stagger: 0.06,
+          ease: 'power2.in',
+          overwrite: 'auto',
+        });
+
+        gsap.to(layer, {
+          autoAlpha: 0,
+          duration: 0.4,
+          delay: 1.25,
+          overwrite: true,
+          onComplete: () => {
+            gsap.ticker.remove(updateIdleOrbit);
+          },
+        });
       });
     };
 
     const hidePiece = (piece) => {
-      gsap.set(piece.els, { autoAlpha: 0 });
+      gsap.set(piece.els, { autoAlpha: 0, willChange: 'transform, opacity' });
     };
 
     const revealPieceInstantly = (piece) => {
@@ -251,15 +365,13 @@ export default function CollaborativeBuildIntro() {
       if (box) gsap.to(box, { autoAlpha: 0, duration: 0.14, overwrite: true });
     };
 
-    const animateSelectionIn = (els, cursorIndex, label) => {
+    const animateSelectionIn = (els, cursorIndex, label, initialRect, fixed) => {
       const box = selections[cursorIndex];
       const labelEl = selectionLabels[cursorIndex];
       if (!box || !labelEl) return;
-      const rect = measureRect(els);
-      const fixed = isFixedElement(els[0]);
       gsap.set(box, { '--build-color': CURSORS[cursorIndex].color });
-      labelEl.textContent = `${label} · ${Math.round(rect.width)} × ${Math.round(rect.height)}`;
-      placeSelection(cursorIndex, rect, fixed);
+      labelEl.textContent = `${label} · ${Math.round(initialRect.width)} × ${Math.round(initialRect.height)}`;
+      placeSelection(cursorIndex, initialRect, fixed, true);
       trackedEls[cursorIndex] = { els, fixed };
       startSelectionSync();
       gsap.to(box, { autoAlpha: 1, duration: 0.18, overwrite: true });
@@ -281,21 +393,23 @@ export default function CollaborativeBuildIntro() {
 
       const els = piece.els;
       const rect = measureRect(els);
+      const fixed = isFixedElement(els[0]);
 
-      const targetX = clamp(24, window.innerWidth - 108, rect.left + rect.width * 0.56);
-      const targetY = clamp(56, window.innerHeight - 52, rect.top + Math.min(rect.height * 0.42, 110));
+      const targetX = clamp(24, viewportWidth - 108, rect.left + rect.width * 0.56);
+      const targetY = clamp(56, viewportHeight - 52, rect.top + Math.min(rect.height * 0.42, 110));
 
       // If the next piece is far away (the visitor jumped to another section),
       // let the cursor enter near it instead of streaking through the page.
-      const cursorX = Number(gsap.getProperty(cursor, 'x')) || 0;
-      const cursorY = Number(gsap.getProperty(cursor, 'y')) || 0;
-      const farAway = Math.hypot(targetX - cursorX, targetY - cursorY) > window.innerHeight * 1.15;
+      const pos = cursorPos[piece.cursor];
+      const farAway = Math.hypot(targetX - pos.x, targetY - pos.y) > viewportHeight * 1.15;
       if (farAway) {
-        gsap.set(cursor, { x: targetX - 150, y: targetY - 90 });
+        pos.x = targetX - 150;
+        pos.y = targetY - 90;
+        cursorSetX[piece.cursor](pos.x);
+        cursorSetY[piece.cursor](pos.y);
       }
 
-      const currentX = Number(gsap.getProperty(cursor, 'x')) || 0;
-      const dragFromLeft = currentX < rect.left + rect.width / 2;
+      const dragFromLeft = pos.x < rect.left + rect.width / 2;
       const dragX = piece.noTransform ? 0 : (dragFromLeft ? -22 : 22);
       const dragY = piece.noTransform ? 0 : 20;
 
@@ -306,13 +420,15 @@ export default function CollaborativeBuildIntro() {
         onComplete: () => {
           clearPiece(piece);
           activeCount = Math.max(0, activeCount - 1);
+          pos.x = targetX + 10;
+          pos.y = targetY + 2;
           activeCursors.delete(piece.cursor);
           refreshCursors();
 
           // Snap the box to the element's final position and stop tracking; from
           // here the page-anchored box follows scrolling without any JS.
           if (trackedEls[piece.cursor]?.els === els) {
-            placeSelection(piece.cursor, measureRect(els), isFixedElement(els[0]));
+            placeSelection(piece.cursor, measureRect(els), fixed, true);
             trackedEls[piece.cursor] = null;
           }
 
@@ -336,7 +452,7 @@ export default function CollaborativeBuildIntro() {
           ease: 'power2.inOut',
           overwrite: 'auto',
         }, 0)
-        .call(() => animateSelectionIn(els, piece.cursor, piece.label), null, 0.12)
+        .call(() => animateSelectionIn(els, piece.cursor, piece.label, rect, fixed), null, 0.12)
         .fromTo(els,
           { autoAlpha: 0, x: dragX, y: dragY, scale: piece.noTransform ? 1 : 0.975 },
           {
@@ -347,7 +463,7 @@ export default function CollaborativeBuildIntro() {
             duration: 0.32,
             stagger: 0.05,
             ease: 'power3.out',
-            willChange: 'transform, opacity',
+            force3D: true,
           },
           0.13,
         )
@@ -410,12 +526,18 @@ export default function CollaborativeBuildIntro() {
     };
 
     const onScroll = () => {
+      scrollX = window.scrollX;
+      scrollY = window.scrollY;
       if (finished) return;
       hasScrolled = true;
       requestPump();
     };
 
     const onResize = () => {
+      viewportWidth = window.innerWidth;
+      viewportHeight = window.innerHeight;
+      scrollX = window.scrollX;
+      scrollY = window.scrollY;
       requestPump();
     };
 
@@ -458,7 +580,11 @@ export default function CollaborativeBuildIntro() {
         ease: 'back.out(1.7)',
       });
 
-      scheduleNext(420);
+      gsap.ticker.add(updateIdleOrbit);
+      revealTimer = window.setTimeout(() => {
+        introReady = true;
+        pump();
+      }, 420);
     });
 
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -469,12 +595,14 @@ export default function CollaborativeBuildIntro() {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       motionQuery.removeEventListener?.('change', onMotionChange);
+      gsap.ticker.remove(updateIdleOrbit);
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(revealTimer);
       releaseTimers.forEach((timer) => window.clearTimeout(timer));
       releaseTimers.clear();
       stopSelectionSync();
       finishCall?.kill();
+      exitTween?.kill();
       gsap.killTweensOf([
         ...cursors,
         ...selections,

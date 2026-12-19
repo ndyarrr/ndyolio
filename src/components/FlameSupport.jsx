@@ -20,7 +20,7 @@ export default function FlameSupport() {
 
     fetch('/api/flames')
       .then((response) => {
-        if (!response.ok) throw new Error('Gagal memuat jumlah api.');
+        if (!response.ok) throw new Error('Failed to load the number of fires.');
         return response.json();
       })
       .then((data) => {
@@ -29,7 +29,7 @@ export default function FlameSupport() {
         setHasSupported(data.hasSupported);
       })
       .catch(() => {
-        if (isMounted) setError('Api belum bisa dimuat. Coba lagi sebentar.');
+        if (isMounted) setError('The fire could not be loaded. Please try again in a moment.');
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -49,14 +49,14 @@ export default function FlameSupport() {
     try {
       const response = await fetch('/api/flames', { method: 'POST' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Api gagal ditambahkan.');
+      if (!response.ok) throw new Error(data.error || 'Failed to add the fire.');
 
       setCount(data.count);
       setHasSupported(data.hasSupported);
       setJustSupported(true);
       window.setTimeout(() => setJustSupported(false), 900);
     } catch {
-      setError('Belum berhasil. Periksa koneksi lalu coba lagi.');
+      setError('Not successful. Check your connection and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -94,9 +94,9 @@ export default function FlameSupport() {
         type="button"
         onClick={giveSupport}
         disabled={isLoading || isSubmitting || hasSupported}
-        aria-label={hasSupported ? 'Terima kasih, Anda sudah memberikan semangat' : 'Berikan aku semangat'}
+        aria-label={hasSupported ? 'Thank you, you have provided encouragement.' : 'Give me some encouragement'}
       >
-        <span>{hasSupported ? 'Terima kasih!' : isSubmitting ? 'Mengirim semangat…' : 'Berikan aku semangat'}</span>
+        <span>{hasSupported ? 'Thanks!' : isSubmitting ? 'Sending encouragement…' : 'Give me some encouragement'}</span>
         {!hasSupported && !isSubmitting && <span className="flame-support__arrow" aria-hidden="true">↗</span>}
       </button>
 

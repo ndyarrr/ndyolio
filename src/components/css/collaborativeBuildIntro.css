@@ -19,6 +19,7 @@
   gap: 3px;
   visibility: hidden;
   pointer-events: none;
+  contain: layout style;
   will-change: transform, opacity;
 }
 
@@ -26,7 +27,6 @@
   width: 19px;
   height: 24px;
   flex: 0 0 19px;
-  filter: drop-shadow(0 1px 1px #12121240);
 }
 
 .build-cursor > span {
@@ -52,7 +52,8 @@
   opacity: 0;
   pointer-events: none;
   box-sizing: border-box;
-  will-change: transform, width, height, opacity;
+  contain: layout style;
+  will-change: transform, opacity;
 }
 
 .build-selection::before {

@@ -37,6 +37,23 @@ import ProjectPreview from '../assets/project/web/project-preview.png';
 },
 ```
 
+Untuk project dengan beberapa foto (yang bisa di-slide di lightbox), gunakan properti `images` berisi array gambar. Opsional, tambahkan `description` untuk menampilkan slide pesan/deskripsi di akhir slider lightbox:
+
+```js
+import Preview1 from '../assets/project/web/preview-1.png';
+import Preview2 from '../assets/project/web/preview-2.png';
+
+{
+  type: 'image',
+  category: 'app-web-game',
+  images: [Preview1, Preview2],
+  name: 'Nama Project',
+  date: '2026-01-30',
+  purpose: 'Penjelasan singkat tentang project',
+  description: 'Pesan atau penjelasan lengkap yang muncul di slide terakhir lightbox.',
+},
+```
+
 Untuk project video, gunakan `type: 'video'` dan impor file videonya sebagai `src`. Opsional, tambahkan `thumbnail: ProjectThumbnail` dan impor gambar thumbnail. Project akan muncul pada kategori yang sesuai di navigasi kartu project.
 
 Hapus satu objek dari `projects` untuk menghapus kartunya; ubah `name`, `date`, atau `purpose` untuk memperbarui penjelasan.

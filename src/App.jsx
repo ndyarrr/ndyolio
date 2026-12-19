@@ -205,10 +205,14 @@ export default function App() {
       >
         <pre className="notepad-text">
           {`Hello World! [>_<]
-          
-           Aku Fandy adalah pelajar berumur ${age} tahun yang memiliki hobby ya tentunya coding dong, dan aku juga suka musik dan game. Aku juga suka banget sama hal-hal yang berbau teknologi.
 
-          - Filosofi Code: "Use what works"`}
+          Just a student with curiosity and a keyboard.
+
+          I'm Fandy, someone who loves coding, technology, music, and games. 
+          I enjoy figuring out how things work, breaking things (sometimes accidentally), 
+          and building something from what I've learned.
+
+          I will keep learning until I can master it.`}
         </pre>
         <div className="modal-actions">
           <button className="neobrutal-btn" onClick={() => setModalOpen(null)}>OK</button>

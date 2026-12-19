@@ -320,8 +320,9 @@
 .certificate-preview-heading small { opacity: 0.7; }
 
 .retro-modal-window.certificate-preview-modal {
-  width: min(94vw, 980px);
-  max-width: 980px;
+  width: fit-content;
+  min-width: min(92vw, 380px);
+  max-width: min(94vw, 980px);
   max-height: calc(100dvh - 40px);
   display: flex;
   flex-direction: column;
@@ -335,8 +336,11 @@
 
 .certificate-preview > img {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   max-height: min(68vh, 720px);
+  height: auto;
+  margin: 0 auto;
   object-fit: contain;
   background: var(--bg-color);
   border: 2px solid var(--border-color);
@@ -344,7 +348,8 @@
 
 .certificate-preview-pdf {
   display: block;
-  width: 100%;
+  width: min(84vw, 880px);
+  max-width: 100%;
   height: min(68vh, 720px);
   background: var(--bg-color);
   border: 2px solid var(--border-color);
@@ -394,12 +399,18 @@
   .certificate-card-content { min-height: 148px; }
 
   .retro-modal-window.certificate-preview-modal {
-    width: calc(100vw - 24px);
+    width: fit-content;
+    min-width: min(calc(100vw - 24px), 320px);
+    max-width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px);
   }
 
   .certificate-preview-modal .window-body { padding: 16px; }
-  .certificate-preview > img { max-height: 62vh; }
+  .certificate-preview > img {
+    width: auto;
+    max-width: 100%;
+    max-height: 62vh;
+  }
   .certificate-preview-pdf,
   .certificate-open-pdf { display: none; }
 

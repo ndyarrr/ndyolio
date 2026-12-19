@@ -244,6 +244,8 @@
   z-index: 0;
   pointer-events: none;
   opacity: 0.45; /* Let canvas blend beautifully behind the grid dots */
+  transform: translateZ(0);
+  contain: strict;
 }
 
 .dark .bg-canvas-wrapper {

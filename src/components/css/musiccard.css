@@ -277,6 +277,8 @@
 
     .music-card.modal-open {
         display: flex !important;
+        opacity: 1 !important;
+        visibility: visible !important;
         position: fixed;
         top: 50%;
         left: 50%;

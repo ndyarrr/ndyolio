@@ -375,7 +375,7 @@ export default function MusicCard() {
                 </div>
 
                 <p className="music-attribution">
-                    Musik dan cover © pemilik hak masing-masing. Ditampilkan untuk keperluan portofolio.
+                    Music and cover art © their respective rights holders. Displayed for portfolio purposes.
                 </p>
 
                 <audio

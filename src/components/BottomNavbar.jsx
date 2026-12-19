@@ -11,39 +11,46 @@ export default function TopNav() {
 
   useEffect(() => {
     const sections = Array.from(document.querySelectorAll("section[id]"));
+    let rafId = 0;
 
-    const onScroll = () => {
+    const updateActiveSection = () => {
+      rafId = 0;
       const middle = window.innerHeight / 2;
 
       let current = null;
 
-      sections.forEach((section) => {
-        const rect = section.getBoundingClientRect();
-
+      for (let i = 0; i < sections.length; i += 1) {
+        const rect = sections[i].getBoundingClientRect();
         if (rect.top <= middle && rect.bottom >= middle) {
-          current = section.id;
+          current = sections[i].id;
         }
-      });
+      }
 
       // fallback mentok bawah
       if (
         window.innerHeight + window.scrollY >=
-        document.body.offsetHeight - 2
+        document.documentElement.scrollHeight - 2
       ) {
         current = "contact";
       }
 
       if (current) {
-        setActive(current);
+        setActive((prev) => (prev === current ? prev : current));
       }
     };
 
-    window.addEventListener("scroll", onScroll);
-    window.addEventListener("resize", onScroll);
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateActiveSection);
+    };
 
-    onScroll(); // init
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    updateActiveSection(); // init
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };

@@ -524,7 +524,10 @@ const PixelBlast = ({
 
       let raf = 0;
       const animate = () => {
-        if (autoPauseOffscreen && !visibilityRef.current.visible) {
+        if (
+          (autoPauseOffscreen && !visibilityRef.current.visible) ||
+          document.body.classList.contains('lightbox-open')
+        ) {
           raf = requestAnimationFrame(animate);
           return;
         }

@@ -37,7 +37,6 @@
 }
 
 .quotes-text::before {
-    content: "“";
     font-size: 3rem;
     position: absolute;
     top: -24px;

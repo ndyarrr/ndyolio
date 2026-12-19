@@ -1,6 +1,113 @@
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import "./css/projectContainer.css";
 import { projects as allProjects } from "../data/portfolioConfig";
+
+function renderInlineLabel(text) {
+    const colonIdx = text.indexOf(":");
+    if (colonIdx > 0 && colonIdx <= 48) {
+        return (
+            <>
+                <strong>{text.slice(0, colonIdx + 1)}</strong>
+                {text.slice(colonIdx + 1)}
+            </>
+        );
+    }
+    return text;
+}
+
+function renderDescriptionBlocks(text) {
+    const lines = text.split(/\r?\n/);
+    const blocks = [];
+    let listItems = [];
+
+    const flushList = (keyPrefix) => {
+        if (!listItems.length) return;
+        blocks.push(
+            <ul className="lightbox-desc-list" key={`${keyPrefix}-list`}>
+                {listItems.map((item, idx) => (
+                    <li key={idx}>
+                        <span>{renderInlineLabel(item.text)}</span>
+                        {item.subItems.length > 0 && (
+                            <ul className="lightbox-desc-sublist">
+                                {item.subItems.map((sub, subIdx) => (
+                                    <li key={subIdx}>{renderInlineLabel(sub)}</li>
+                                ))}
+                            </ul>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        );
+        listItems = [];
+    };
+
+    lines.forEach((rawLine, idx) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) {
+            flushList(`empty-${idx}`);
+            return;
+        }
+
+        if (/^•\s+/.test(trimmed)) {
+            const subText = trimmed.replace(/^•\s+/, "");
+            if (listItems.length > 0) {
+                listItems[listItems.length - 1].subItems.push(subText);
+            } else {
+                listItems.push({ text: subText, subItems: [] });
+            }
+            return;
+        }
+
+        if (/^-\s+/.test(trimmed)) {
+            listItems.push({ text: trimmed.replace(/^-\s+/, ""), subItems: [] });
+            return;
+        }
+
+        flushList(`line-${idx}`);
+
+        if (/^[A-Za-z0-9][^.:!?]{1,40}:$/.test(trimmed)) {
+            blocks.push(
+                <h5 className="lightbox-desc-heading" key={`h-${idx}`}>
+                    {trimmed}
+                </h5>
+            );
+            return;
+        }
+
+        blocks.push(
+            <p className="lightbox-desc-paragraph" key={`p-${idx}`}>
+                {trimmed}
+            </p>
+        );
+    });
+
+    flushList("end");
+    return blocks;
+}
+
+function getProjectImages(project) {
+    if (!project || project.type !== "image") return [];
+    if (Array.isArray(project.images) && project.images.length > 0) {
+        return project.images.filter(Boolean);
+    }
+    if (Array.isArray(project.src)) {
+        return project.src.filter(Boolean);
+    }
+    return project.src ? [project.src] : [];
+}
+
+const CATEGORY_LABELS = {
+    "app-web-game": "App/Web/Game",
+};
+
+function formatCategoryLabel(category) {
+    if (CATEGORY_LABELS[category]) return CATEGORY_LABELS[category];
+    return category
+        .split(/[-_]+/)
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ");
+}
 
 export default function ProjectSlider() {
     const scrollRef = useRef(null);
@@ -9,21 +116,38 @@ export default function ProjectSlider() {
     const [pathInput, setPathInput] = useState(projectsPath);
     const [pathError, setPathError] = useState("");
     const [lightboxProject, setLightboxProject] = useState(null);
+    const [isMobile, setIsMobile] = useState(() =>
+        typeof window !== "undefined" ? window.matchMedia("(max-width: 768px)").matches : false
+    );
+    const [mobilePage, setMobilePage] = useState(1);
+    const MOBILE_PAGE_SIZE = 5;
+
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        const mediaQuery = window.matchMedia("(max-width: 768px)");
+        const handleChange = (event) => setIsMobile(event.matches);
+        mediaQuery.addEventListener("change", handleChange);
+        return () => mediaQuery.removeEventListener("change", handleChange);
+    }, []);
+
+    const categories = Array.from(
+        new Set(allProjects.map((project) => project.category).filter(Boolean))
+    );
 
     const directoryChildren = {
         "/": [{ name: "home", path: "/home" }],
         "/home": [{ name: "ndyar", path: "/home/ndyar" }],
-        "/home/ndyar": [{ name: "projects", path: "/home/ndyar/projects" }],
-        "/home/ndyar/projects": [
-            { name: "app-web-game", path: "/home/ndyar/projects/app-web-game", category: "app-web-game" },
-            { name: "video-editing", path: "/home/ndyar/projects/video-editing", category: "video-editing" },
-        ],
+        "/home/ndyar": [{ name: "projects", path: projectsPath }],
+        [projectsPath]: categories.map((category) => ({
+            name: category,
+            path: `${projectsPath}/${category}`,
+            category,
+        })),
     };
 
-    const categoryPaths = {
-        "app-web-game": "/home/ndyar/projects/app-web-game",
-        "video-editing": "/home/ndyar/projects/video-editing",
-    };
+    const categoryPaths = Object.fromEntries(
+        categories.map((category) => [category, `${projectsPath}/${category}`])
+    );
 
     const normalizePath = (path) => {
         const normalized = path.trim().replace(/\\/g, "/");
@@ -39,6 +163,7 @@ export default function ProjectSlider() {
         setActiveFolder(matchingCategory ? matchingCategory[0] : "all");
         setPathInput(path);
         setPathError("");
+        setMobilePage(1);
     };
 
     const navigateToFolder = (folder) => {
@@ -79,6 +204,7 @@ export default function ProjectSlider() {
         const matchingCategory = Object.entries(categoryPaths).find(([, categoryPath]) => categoryPath === normalizedPath);
         setActiveFolder(matchingCategory ? matchingCategory[0] : "all");
         setPathError("");
+        setMobilePage(1);
     };
 
     const currentPath = normalizePath(pathInput);
@@ -87,6 +213,13 @@ export default function ProjectSlider() {
     const projects = activeFolder === "all" 
         ? allProjects 
         : allProjects.filter(p => p.category === activeFolder);
+
+    const totalMobilePages = Math.max(1, Math.ceil(projects.length / MOBILE_PAGE_SIZE));
+    const safeMobilePage = Math.min(mobilePage, totalMobilePages);
+    const isShowingDirectoryFolders = Boolean(directoryChildren[currentPath] && currentPath !== projectsPath);
+    const visibleProjects = isMobile
+        ? projects.slice((safeMobilePage - 1) * MOBILE_PAGE_SIZE, safeMobilePage * MOBILE_PAGE_SIZE)
+        : projects;
 
     useEffect(() => {
         const slider = scrollRef.current;
@@ -153,22 +286,17 @@ export default function ProjectSlider() {
                         >
                             <span className="sidebar-text">Semua Project ({allProjects.length})</span>
                         </li>
-                        <li
-                            className={`sidebar-item ${activeFolder === "app-web-game" ? "active" : ""}`}
-                            onClick={() => navigateToFolder("app-web-game")}
-                        >
-                            <span className="sidebar-text">
-                                App/Web/Game ({allProjects.filter((project) => project.category === "app-web-game").length})
-                            </span>
-                        </li>
-                        <li
-                            className={`sidebar-item ${activeFolder === "video-editing" ? "active" : ""}`}
-                            onClick={() => navigateToFolder("video-editing")}
-                        >
-                            <span className="sidebar-text">
-                                Video Editing ({allProjects.filter((project) => project.category === "video-editing").length})
-                            </span>
-                        </li>
+                        {categories.map((category) => (
+                            <li
+                                key={category}
+                                className={`sidebar-item ${activeFolder === category ? "active" : ""}`}
+                                onClick={() => navigateToFolder(category)}
+                            >
+                                <span className="sidebar-text">
+                                    {formatCategoryLabel(category)} ({allProjects.filter((project) => project.category === category).length})
+                                </span>
+                            </li>
+                        ))}
                     </ul>
                 </div>
 
@@ -200,19 +328,32 @@ export default function ProjectSlider() {
                                         )}
                                     </button>
                                 ))
-                            ) : projects.length ? projects.map((project, idx) => (
+                            ) : visibleProjects.length ? visibleProjects.map((project, idx) => {
+                                const projectImages = getProjectImages(project);
+                                const coverSrc = project.thumbnail || projectImages[0] || project.src;
+                                return (
                                 <div
                                     className="project-item"
                                     key={idx}
                                     onClick={() => setLightboxProject(project)}
                                 >
                                     {project.type === "image" ? (
-                                        <img src={project.src} alt={`project-${idx}`} />
+                                        projectImages.length > 1 ? (
+                                            <MultiImageCard images={projectImages} name={project.name} />
+                                        ) : (
+                                            <img src={coverSrc} alt={`project-${idx}`} />
+                                        )
                                     ) : (
                                         <VideoCard
                                             src={project.src}
                                             thumbnail={project.thumbnail}
                                         />
+                                    )}
+
+                                    {projectImages.length > 1 && (
+                                        <span className="project-multi-badge" aria-label={`${projectImages.length} foto`}>
+                                            {projectImages.length} FOTO
+                                        </span>
                                     )}
 
                                     <div className="project-overlay">
@@ -221,10 +362,36 @@ export default function ProjectSlider() {
                                         <p>{project.purpose}</p>
                                     </div>
                                 </div>
-                            )) : (
+                                );
+                            }) : (
                                 <div className="project-directory-empty">Folder ini belum memiliki project.</div>
                             )}
                         </div>
+                        {/* Mobile Pagination */}
+                        {isMobile && !pathError && !isShowingDirectoryFolders && projects.length > MOBILE_PAGE_SIZE && (
+                            <div className="project-pagination">
+                                <button
+                                    type="button"
+                                    className="project-page-btn"
+                                    onClick={() => setMobilePage((prev) => Math.max(1, prev - 1))}
+                                    disabled={safeMobilePage <= 1}
+                                >
+                                    ‹ Prev
+                                </button>
+                                <span className="project-page-info">
+                                    {safeMobilePage} / {totalMobilePages}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="project-page-btn"
+                                    onClick={() => setMobilePage((prev) => Math.min(totalMobilePages, prev + 1))}
+                                    disabled={safeMobilePage >= totalMobilePages}
+                                >
+                                    Next ›
+                                </button>
+                            </div>
+                        )}
+
 
                         {/* Folder Status Bar */}
                         <div className="slider-status-bar">
@@ -235,7 +402,7 @@ export default function ProjectSlider() {
                                         ? `${directoryChildren[currentPath].length} folder`
                                         : `${projects.length} project`}
                             </span>
-                            <span>System: 100% Coded</span>
+                            <span>11100000</span>
                         </div>
                     </div>
                 </div>
@@ -257,15 +424,47 @@ export default function ProjectSlider() {
    ======================================== */
 function ProjectLightbox({ project, onClose }) {
     const videoRef = useRef(null);
+    const touchStartRef = useRef(null);
+    const touchAxisRef = useRef(null);
+    const mediaSlides = project.type === "image"
+        ? getProjectImages(project).map((src) => ({ kind: "image", src }))
+        : [{ kind: "video", src: project.src, thumbnail: project.thumbnail }];
+    const descriptionText = typeof project.description === "string" ? project.description.trim() : "";
+    const hasDescription = descriptionText.length > 0;
+    const descriptionBlocks = useMemo(
+        () => (hasDescription ? renderDescriptionBlocks(descriptionText) : null),
+        [hasDescription, descriptionText]
+    );
+    const slides = hasDescription
+        ? [...mediaSlides, { kind: "description", text: descriptionText }]
+        : mediaSlides;
+    const hasMultipleSlides = slides.length > 1;
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [dragOffset, setDragOffset] = useState(0);
+    const [isDragging, setIsDragging] = useState(false);
 
-    // Tutup dengan tombol ESC
+    const goPrev = useCallback(() => {
+        if (slides.length <= 1) return;
+        setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
+    }, [slides.length]);
+
+    const goNext = useCallback(() => {
+        if (slides.length <= 1) return;
+        setCurrentIndex((prev) => (prev + 1) % slides.length);
+    }, [slides.length]);
+
+    // Tutup dengan tombol ESC & navigasi slide dengan panah kiri/kanan
     const handleKeyDown = useCallback((e) => {
         if (e.key === "Escape") onClose();
-    }, [onClose]);
+        if (!hasMultipleSlides) return;
+        if (e.key === "ArrowLeft") goPrev();
+        if (e.key === "ArrowRight") goNext();
+    }, [onClose, hasMultipleSlides, goPrev, goNext]);
 
     useEffect(() => {
         document.addEventListener("keydown", handleKeyDown);
         document.body.style.overflow = "hidden"; // Cegah scroll halaman di belakang
+        document.body.classList.add("lightbox-open");
 
         // Auto-play video jika tipe video
         if (project.type === "video" && videoRef.current) {
@@ -275,8 +474,51 @@ function ProjectLightbox({ project, onClose }) {
         return () => {
             document.removeEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "";
+            document.body.classList.remove("lightbox-open");
         };
     }, [handleKeyDown, project.type]);
+
+    const handleTouchStart = (e) => {
+        if (!hasMultipleSlides) return;
+        touchStartRef.current = {
+            x: e.touches[0].clientX,
+            y: e.touches[0].clientY,
+        };
+        touchAxisRef.current = null;
+    };
+
+    const handleTouchMove = (e) => {
+        if (!hasMultipleSlides || !touchStartRef.current) return;
+        const deltaX = e.touches[0].clientX - touchStartRef.current.x;
+        const deltaY = e.touches[0].clientY - touchStartRef.current.y;
+
+        if (!touchAxisRef.current) {
+            if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+            if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+                touchAxisRef.current = "y";
+                return;
+            }
+            touchAxisRef.current = "x";
+            setIsDragging(true);
+        }
+
+        if (touchAxisRef.current === "x") {
+            setDragOffset(deltaX);
+        }
+    };
+
+    const handleTouchEnd = (e) => {
+        if (!hasMultipleSlides || !touchStartRef.current) return;
+        const deltaX = e.changedTouches[0].clientX - touchStartRef.current.x;
+        const wasHorizontal = touchAxisRef.current === "x";
+        touchStartRef.current = null;
+        touchAxisRef.current = null;
+        if (!wasHorizontal) return;
+        setIsDragging(false);
+        setDragOffset(0);
+        if (deltaX > 45) goPrev();
+        else if (deltaX < -45) goNext();
+    };
 
     // Klik di backdrop (area gelap) untuk menutup
     const handleBackdropClick = (e) => {
@@ -300,18 +542,78 @@ function ProjectLightbox({ project, onClose }) {
                 </div>
 
                 {/* Media Content */}
-                <div className="lightbox-content">
-                    {project.type === "image" ? (
-                        <img 
-                            src={project.src} 
-                            alt={project.name} 
+                <div
+                    className="lightbox-content"
+                    onTouchStart={handleTouchStart}
+                    onTouchMove={handleTouchMove}
+                    onTouchEnd={handleTouchEnd}
+                >
+                    {hasMultipleSlides ? (
+                        <>
+                            {slides[0].kind === "image" ? (
+                                <img
+                                    src={slides[0].src}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="lightbox-media lightbox-sizer"
+                                />
+                            ) : (
+                                <video
+                                    src={slides[0].src}
+                                    poster={slides[0].thumbnail}
+                                    aria-hidden="true"
+                                    className="lightbox-media lightbox-sizer"
+                                />
+                            )}
+                            <div className="lightbox-slider-viewport">
+                                <div
+                                    className={`lightbox-slider-track ${isDragging ? "dragging" : ""}`}
+                                    style={{
+                                        transform: `translate3d(calc(-${currentIndex * 100}% + ${dragOffset}px), 0, 0)`,
+                                    }}
+                                >
+                                    {slides.map((slide, idx) => (
+                                        <div className="lightbox-slide" key={idx}>
+                                            {slide.kind === "image" ? (
+                                                <img
+                                                    src={slide.src}
+                                                    alt={`${project.name} (${idx + 1}/${slides.length})`}
+                                                    className="lightbox-media"
+                                                    draggable={false}
+                                                />
+                                            ) : slide.kind === "video" ? (
+                                                <video
+                                                    ref={videoRef}
+                                                    src={slide.src}
+                                                    poster={slide.thumbnail}
+                                                    controls
+                                                    autoPlay
+                                                    className="lightbox-media"
+                                                />
+                                            ) : (
+                                                <div className="lightbox-description-slide">
+                                                    <div className="lightbox-description-body">
+                                                        <h4 className="lightbox-description-title">{project.name}</h4>
+                                                        {descriptionBlocks}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </>
+                    ) : slides[0].kind === "image" ? (
+                        <img
+                            src={slides[0].src}
+                            alt={project.name}
                             className="lightbox-media"
                         />
                     ) : (
-                        <video 
+                        <video
                             ref={videoRef}
-                            src={project.src} 
-                            poster={project.thumbnail}
+                            src={slides[0].src}
+                            poster={slides[0].thumbnail}
                             controls
                             autoPlay
                             className="lightbox-media"
@@ -319,11 +621,88 @@ function ProjectLightbox({ project, onClose }) {
                     )}
                 </div>
 
+                {/* Slider Indicator Bar */}
+                {hasMultipleSlides && (
+                    <div className="lightbox-slider-bar">
+                        <div className="lightbox-slider-controls">
+                            <button
+                                type="button"
+                                className="lightbox-nav-btn prev"
+                                onClick={goPrev}
+                                aria-label="Foto sebelumnya"
+                                title="Sebelumnya (←)"
+                            >
+                                ‹
+                            </button>
+                            <div className="lightbox-slide-dots" role="tablist" aria-label="Pilih foto">
+                                {slides.map((_, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={idx === currentIndex}
+                                        aria-label={`Foto ${idx + 1} dari ${slides.length}`}
+                                        className={`lightbox-slide-dot ${idx === currentIndex ? "active" : ""}`}
+                                        onClick={() => setCurrentIndex(idx)}
+                                    />
+                                ))}
+                            </div>
+                            <button
+                                type="button"
+                                className="lightbox-nav-btn next"
+                                onClick={goNext}
+                                aria-label="Foto berikutnya"
+                                title="Berikutnya (→)"
+                            >
+                                ›
+                            </button>
+                        </div>
+                        <span className="lightbox-slide-counter">
+                            {currentIndex + 1} / {slides.length}
+                        </span>
+                    </div>
+                )}
+
                 {/* Info Footer */}
                 <div className="lightbox-footer">
                     <span>{project.name}</span>
                     <span>{project.date} — {project.purpose}</span>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+/* ========================================
+   Multi-Image Card (Auto Slide Preview)
+   ======================================== */
+function MultiImageCard({ images, name }) {
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
+
+    useEffect(() => {
+        if (isPaused || images.length <= 1) return;
+        const timer = setInterval(() => {
+            setCurrentIndex((prev) => (prev + 1) % images.length);
+        }, 3000);
+        return () => clearInterval(timer);
+    }, [isPaused, images.length]);
+
+    return (
+        <div
+            className="multi-image-card"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+        >
+            <div
+                className="multi-image-track"
+                style={{ transform: `translate3d(-${currentIndex * 100}%, 0, 0)` }}
+            >
+                {images.map((src, idx) => (
+                    <div className="multi-image-slide" key={idx}>
+                        <img src={src} alt={`${name} (${idx + 1}/${images.length})`} />
+                    </div>
+                ))}
             </div>
         </div>
     );
