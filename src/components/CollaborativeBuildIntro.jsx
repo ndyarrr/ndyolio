@@ -112,9 +112,7 @@ export default function CollaborativeBuildIntro() {
         ? Array.from(document.querySelectorAll(config.selector))
         : [document.querySelector(config.selector)].filter(Boolean);
       if (!nodes.length) return;
-      const visibleNodes = nodes.filter(
-        (node) => window.getComputedStyle(node).display !== 'none' && node.getClientRects().length > 0
-      );
+      const visibleNodes = nodes.filter((node) => node.getClientRects().length > 0);
       if (!visibleNodes.length) return;
       pieces.push({
         el: visibleNodes[0],
@@ -132,6 +130,7 @@ export default function CollaborativeBuildIntro() {
     let context;
     let rafId = 0;
     let revealTimer = 0;
+    let orbitStartTimer = 0;
     let selectionSyncId = 0;
     let finishCall;
     const releaseTimers = new Set();
@@ -340,6 +339,8 @@ export default function CollaborativeBuildIntro() {
           overwrite: true,
           onComplete: () => {
             gsap.ticker.remove(updateIdleOrbit);
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onResize);
           },
         });
       });
@@ -599,7 +600,11 @@ export default function CollaborativeBuildIntro() {
       });
 
       gsap.ticker.add(updateIdleOrbit);
-      revealTimer = window.setTimeout(() => {
+      // Keep this timer separate from revealTimer: scheduleNext() clears and
+      // reuses revealTimer, which previously cancelled the orbit start when the
+      // page load/scroll event triggered pump() before 420ms had elapsed.
+      orbitStartTimer = window.setTimeout(() => {
+        orbitStartTimer = 0;
         introReady = true;
         pump();
       }, 420);
@@ -626,6 +631,7 @@ export default function CollaborativeBuildIntro() {
       gsap.ticker.remove(updateIdleOrbit);
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(revealTimer);
+      window.clearTimeout(orbitStartTimer);
       releaseTimers.forEach((timer) => window.clearTimeout(timer));
       releaseTimers.clear();
       stopSelectionSync();

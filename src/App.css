@@ -252,6 +252,15 @@
   opacity: 0.35;
 }
 
+.bg-canvas-wrapper canvas {
+  animation: bg-canvas-fade-in 420ms ease both;
+}
+
+@keyframes bg-canvas-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .content-wrapper {
   position: relative;
   z-index: 1;
@@ -424,6 +433,16 @@
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .green-dot {
+    animation: none;
+  }
+
+  .bg-canvas-wrapper canvas {
+    animation: none;
+  }
 }
 
 .shortcut-label {

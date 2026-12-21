@@ -341,7 +341,7 @@ export default function ProjectSlider() {
                                         projectImages.length > 1 ? (
                                             <MultiImageCard images={projectImages} name={project.name} />
                                         ) : (
-                                            <img src={coverSrc} alt={`project-${idx}`} />
+                                            <img src={coverSrc} alt={`project-${idx}`} loading="lazy" decoding="async" />
                                         )
                                     ) : (
                                         <VideoCard
@@ -681,17 +681,31 @@ function ProjectLightbox({ project, onClose }) {
 function MultiImageCard({ images, name }) {
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
+    const [isVisible, setIsVisible] = useState(true);
+    const cardRef = useRef(null);
 
     useEffect(() => {
-        if (isPaused || images.length <= 1) return;
+        const node = cardRef.current;
+        if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+        const observer = new IntersectionObserver(
+            ([entry]) => setIsVisible(entry.isIntersecting),
+            { threshold: 0.01 }
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (isPaused || !isVisible || images.length <= 1) return undefined;
         const timer = setInterval(() => {
             setCurrentIndex((prev) => (prev + 1) % images.length);
         }, 3000);
         return () => clearInterval(timer);
-    }, [isPaused, images.length]);
+    }, [isPaused, isVisible, images.length]);
 
     return (
         <div
+            ref={cardRef}
             className="multi-image-card"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
@@ -702,7 +716,12 @@ function MultiImageCard({ images, name }) {
             >
                 {images.map((src, idx) => (
                     <div className="multi-image-slide" key={idx}>
-                        <img src={src} alt={`${name} (${idx + 1}/${images.length})`} />
+                        <img
+                            src={src}
+                            alt={`${name} (${idx + 1}/${images.length})`}
+                            loading="lazy"
+                            decoding="async"
+                        />
                     </div>
                 ))}
             </div>
@@ -724,7 +743,7 @@ function VideoCard({ src, thumbnail }) {
 
     return (
         <div className="video-card" onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
-            <video ref={videoRef} src={src} poster={thumbnail} muted loop playsInline className="video-element" />
+            <video ref={videoRef} src={src} poster={thumbnail} preload="metadata" muted loop playsInline className="video-element" />
         </div>
     );
 }

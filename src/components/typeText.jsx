@@ -30,8 +30,24 @@ const TextType = ({
     const [isDeleting, setIsDeleting] = useState(false);
     const [currentTextIndex, setCurrentTextIndex] = useState(0);
     const [isVisible, setIsVisible] = useState(!startOnVisible);
+    const [isInView, setIsInView] = useState(true);
     const cursorRef = useRef(null);
     const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (typeof IntersectionObserver === 'undefined' || !containerRef.current) return undefined;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                const nextInView = entry.isIntersecting;
+                setIsInView((prev) => (prev === nextInView ? prev : nextInView));
+            },
+            { rootMargin: '80px 0px', threshold: 0 }
+        );
+
+        observer.observe(containerRef.current);
+        return () => observer.disconnect();
+    }, []);
 
     const textArray = useMemo(() => (Array.isArray(text) ? text : [text]), [text]);
 
@@ -65,20 +81,33 @@ const TextType = ({
     }, [startOnVisible]);
 
     useEffect(() => {
-        if (showCursor && cursorRef.current) {
-            gsap.set(cursorRef.current, { opacity: 1 });
-            gsap.to(cursorRef.current, {
-                opacity: 0,
-                duration: cursorBlinkDuration,
-                repeat: -1,
-                yoyo: true,
-                ease: 'power2.inOut'
-            });
+        const cursor = cursorRef.current;
+        if (!showCursor || !cursor) return undefined;
+
+        gsap.set(cursor, { opacity: 1 });
+        if (
+            !isInView ||
+            (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+        ) {
+            return undefined;
         }
-    }, [showCursor, cursorBlinkDuration]);
+
+        const cursorTween = gsap.to(cursor, {
+            opacity: 0,
+            duration: cursorBlinkDuration,
+            repeat: -1,
+            yoyo: true,
+            ease: 'power2.inOut'
+        });
+
+        return () => {
+            cursorTween.kill();
+            gsap.set(cursor, { opacity: 1 });
+        };
+    }, [showCursor, cursorBlinkDuration, isInView]);
 
     useEffect(() => {
-        if (!isVisible) return;
+        if (!isVisible || !isInView) return undefined;
 
         let timeout;
         const currentText = textArray[currentTextIndex];
@@ -142,6 +171,7 @@ const TextType = ({
         loop,
         initialDelay,
         isVisible,
+        isInView,
         reverseMode,
         variableSpeed,
         onSentenceComplete

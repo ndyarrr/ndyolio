@@ -62,9 +62,9 @@ export default function MusicCard() {
     );
     const [playing, setPlaying] = useState(false);
     const [progress, setProgress] = useState(0);
-    const [hasInteracted, setHasInteracted] = useState(false);
     const [isShuffle, setIsShuffle] = useState(false);
     const [isRepeat, setIsRepeat] = useState(false);
+    const lastLoadedIndexRef = useRef(index);
 
     // Mobile floating states
     const [isOpen, setIsOpen] = useState(false);
@@ -74,6 +74,12 @@ export default function MusicCard() {
     const isDragging = useRef(false);
 
     const current = playlist[index];
+
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        document.body.classList.add('modal-open');
+        return () => document.body.classList.remove('modal-open');
+    }, [isOpen]);
 
     const getSeekPercentByClientX = (clientX) => {
         const bar = barRef.current;
@@ -98,6 +104,10 @@ export default function MusicCard() {
 
         if (!Number.isFinite(audio.duration) || audio.duration <= 0) {
             pendingSeekPercentRef.current = percent;
+            if (audio.readyState === 0) {
+                audio.preload = 'metadata';
+                audio.load();
+            }
             return;
         }
 
@@ -144,17 +154,17 @@ export default function MusicCard() {
         const audio = audioRef.current;
         if (!audio) return;
 
+        if (lastLoadedIndexRef.current === index) return;
+        lastLoadedIndexRef.current = index;
+
         pendingSeekPercentRef.current = null;
         isSeekPendingRef.current = false;
         audio.load();
 
-        if (hasInteracted && wasPlayingRef.current) {
-            audio.play().catch(() => { });
-            setPlaying(true);
-        } else {
-            setPlaying(false);
+        if (wasPlayingRef.current) {
+            audio.play().catch(() => setPlaying(false));
         }
-    }, [index, hasInteracted]);
+    }, [index]);
 
     useEffect(() => {
         const audio = audioRef.current;
@@ -171,11 +181,13 @@ export default function MusicCard() {
         const audio = audioRef.current;
         if (!audio) return;
 
-        setHasInteracted(true);
-
         if (audio.paused) {
-            await audio.play();
-            setPlaying(true);
+            try {
+                await audio.play();
+                setPlaying(true);
+            } catch {
+                setPlaying(false);
+            }
         } else {
             audio.pause();
             setPlaying(false);
@@ -184,7 +196,6 @@ export default function MusicCard() {
 
     const next = () => {
         wasPlayingRef.current = playing;
-        setHasInteracted(true);
 
         if (isShuffle) {
             let nextIndex = Math.floor(Math.random() * playlist.length);
@@ -201,7 +212,6 @@ export default function MusicCard() {
 
     const prev = () => {
         wasPlayingRef.current = playing;
-        setHasInteracted(true);
 
         if (isShuffle) {
             let prevIndex = Math.floor(Math.random() * playlist.length);
@@ -217,7 +227,6 @@ export default function MusicCard() {
     };
 
     const handleEnded = () => {
-        setHasInteracted(true);
         if (isRepeat) {
             const audio = audioRef.current;
             if (audio) {
@@ -229,11 +238,9 @@ export default function MusicCard() {
         }
     };
 
-    const rafRef = useRef(null);
-
     useEffect(() => {
-        if (!playing) return;
-        const smoothProgress = () => {
+        if (!playing) return undefined;
+        const updateProgress = () => {
             const audio = audioRef.current;
             if (
                 !draggingRef.current &&
@@ -242,15 +249,16 @@ export default function MusicCard() {
                 audio &&
                 audio.duration
             ) {
-                setProgress((audio.currentTime / audio.duration) * 100);
+                const nextProgress = (audio.currentTime / audio.duration) * 100;
+                setProgress((prev) => (Math.abs(prev - nextProgress) < 0.02 ? prev : nextProgress));
             }
-            rafRef.current = requestAnimationFrame(smoothProgress);
         };
 
-        rafRef.current = requestAnimationFrame(smoothProgress);
-        return () => {
-            if (rafRef.current) cancelAnimationFrame(rafRef.current);
-        };
+        // 4 updates per second is plenty for a progress bar and avoids
+        // re-rendering the card on every animation frame.
+        updateProgress();
+        const timer = window.setInterval(updateProgress, 250);
+        return () => window.clearInterval(timer);
     }, [playing]);
 
     // Pointer-events Drag Logic (mobile & desktop friendly)
@@ -278,10 +286,12 @@ export default function MusicCard() {
         const handlePointerUp = () => {
             window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerup', handlePointerUp);
+            window.removeEventListener('pointercancel', handlePointerUp);
         };
 
         window.addEventListener('pointermove', handlePointerMove);
         window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerUp);
     };
 
     const handleTriggerClick = (e) => {
@@ -303,7 +313,7 @@ export default function MusicCard() {
                 </button>
 
                 <div className="music-cover">
-                    <img src={current.cover} alt={current.title} />
+                    <img src={current.cover} alt={current.title} loading="lazy" decoding="async" />
                 </div>
 
                 <div className="music-info">
@@ -381,7 +391,7 @@ export default function MusicCard() {
                 <audio
                     ref={audioRef}
                     src={current.src}
-                    preload="metadata"
+                    preload="none"
                     onLoadStart={() => setProgress(0)}
                     onLoadedMetadata={handleLoadedMetadata}
                     onDurationChange={handleLoadedMetadata}
@@ -400,7 +410,7 @@ export default function MusicCard() {
                 onClick={handleTriggerClick}
             >
                 <div className="vinyl-disk">
-                    <img src={current.cover} alt="Vinyl Cover" />
+                    <img src={current.cover} alt="Vinyl Cover" loading="lazy" decoding="async" />
                     <div className="vinyl-center" />
                 </div>
                 <div className="music-note-icon">

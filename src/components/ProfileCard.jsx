@@ -46,12 +46,13 @@ const ProfileCardComponent = ({
   const enterTimerRef = useRef(null);
   const leaveRafRef = useRef(null);
 
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
     const mediaQuery = window.matchMedia('(max-width: 768px)');
-    setIsMobile(mediaQuery.matches);
     const handleResize = (e) => {
       setIsMobile(e.matches);
     };
@@ -81,18 +82,31 @@ const ProfileCardComponent = ({
       { el: childNodes[7], y: 150, speed: 0.7, rotate: 0, rSpeed: 0, driftAmp: 0 },
     ];
 
-    let rafId;
+    let rafId = 0;
+    let running = false;
+    let lastFrame = 0;
+    const FRAME_INTERVAL = 1000 / 30;
 
-    const animate = () => {
+    const animate = (timestamp = performance.now()) => {
+      if (!running) return;
+      rafId = requestAnimationFrame(animate);
+      if (lastFrame && timestamp - lastFrame < FRAME_INTERVAL) return;
+      const frameScale = lastFrame
+        ? Math.min((timestamp - lastFrame) / (1000 / 60), 3)
+        : 1;
+      lastFrame = timestamp;
+
       // Smoothly interpolate the speed multiplier (easing / lerp)
       // This guarantees no visual jumping or teleportation when hovering/unhovering.
-      currentSpeedMultiplierRef.current += (targetSpeedMultiplierRef.current - currentSpeedMultiplierRef.current) * 0.08;
+      currentSpeedMultiplierRef.current +=
+        (targetSpeedMultiplierRef.current - currentSpeedMultiplierRef.current) *
+        Math.min(1, 0.08 * frameScale);
 
       shapes.forEach(shape => {
         if (!shape.el) return;
         
         // Move shape upward
-        shape.y -= shape.speed * currentSpeedMultiplierRef.current;
+        shape.y -= shape.speed * currentSpeedMultiplierRef.current * frameScale;
         
         // Reset to bottom if off-screen top
         if (shape.y < -60) {
@@ -100,7 +114,7 @@ const ProfileCardComponent = ({
         }
 
         // Apply rotation
-        shape.rotate += shape.rSpeed * currentSpeedMultiplierRef.current;
+        shape.rotate += shape.rSpeed * currentSpeedMultiplierRef.current * frameScale;
 
         // Apply sine wave drift
         let driftX = 0;
@@ -120,14 +134,43 @@ const ProfileCardComponent = ({
         // Write directly to style transform (bypass React re-render overhead)
         shape.el.style.transform = `translate3d(${driftX}px, ${shape.y - 450}px, 0) rotate(${shape.rotate}deg)`;
       });
+    };
 
+    const start = () => {
+      if (running) return;
+      running = true;
+      lastFrame = 0;
       rafId = requestAnimationFrame(animate);
     };
 
-    rafId = requestAnimationFrame(animate);
+    const stop = () => {
+      running = false;
+      lastFrame = 0;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+    };
+
+    const wrapper = wrapRef.current;
+    const setPaused = (paused) => {
+      if (wrapper) wrapper.classList.toggle('pc-card-paused', paused);
+    };
+
+    let observer;
+    if (typeof IntersectionObserver !== 'undefined' && wrapper) {
+      observer = new IntersectionObserver(([entry]) => {
+        const visible = entry.isIntersecting;
+        setPaused(!visible);
+        if (visible) start();
+        else stop();
+      }, { threshold: 0.01 });
+      observer.observe(wrapper);
+    }
+    start();
 
     return () => {
-      if (rafId) cancelAnimationFrame(rafId);
+      stop();
+      observer?.disconnect();
+      wrapper?.classList.remove('pc-card-paused');
     };
   }, []);
 
@@ -192,7 +235,7 @@ const ProfileCardComponent = ({
 
       const stillFar = Math.abs(targetX - currentX) > 0.05 || Math.abs(targetY - currentY) > 0.05;
 
-      if (stillFar || document.hasFocus()) {
+      if (stillFar) {
         rafId = requestAnimationFrame(step);
       } else {
         running = false;

@@ -1,14 +1,32 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Award, ExternalLink, FileBadge } from 'lucide-react';
 import RetroModal from './RetroModal';
 import './css/certificateGallery.css';
 
 const accents = ['blue', 'purple', 'green'];
 
+function getCertificateImages(item) {
+  if (!item) return [];
+  if (Array.isArray(item.images) && item.images.length > 0) {
+    return item.images.filter(Boolean);
+  }
+  if (Array.isArray(item.image)) {
+    return item.image.filter(Boolean);
+  }
+  return item.image ? [item.image] : [];
+}
+
+function isPdfSource(src, item) {
+  if (!src) return false;
+  if (item?.format === 'pdf') return true;
+  return typeof src === 'string' && /\.pdf(\?|#|$)/i.test(src);
+}
+
 export default function CertificateGallery({ items = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedItem, setSelectedItem] = useState(null);
   const gridRef = useRef(null);
+  const scrollRafRef = useRef(0);
 
   useEffect(() => {
     const grid = gridRef.current;
@@ -21,7 +39,10 @@ export default function CertificateGallery({ items = [] }) {
     };
 
     grid.addEventListener('wheel', handleWheel, { passive: false });
-    return () => grid.removeEventListener('wheel', handleWheel);
+    return () => {
+      grid.removeEventListener('wheel', handleWheel);
+      if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    };
   }, []);
 
   const move = (direction) => {
@@ -36,19 +57,23 @@ export default function CertificateGallery({ items = [] }) {
 
   const handleSliderScroll = (event) => {
     const grid = event.currentTarget;
-    const track = grid.querySelector('.certificate-track');
-    if (!track?.children.length) return;
+    if (scrollRafRef.current) return;
+    scrollRafRef.current = requestAnimationFrame(() => {
+      scrollRafRef.current = 0;
+      const track = grid.querySelector('.certificate-track');
+      if (!track?.children.length) return;
 
-    let closestIndex = 0;
-    let closestDistance = Infinity;
-    Array.from(track.children).forEach((card, index) => {
-      const distance = Math.abs(card.offsetLeft - grid.scrollLeft);
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closestIndex = index;
-      }
+      let closestIndex = 0;
+      let closestDistance = Infinity;
+      Array.from(track.children).forEach((card, index) => {
+        const distance = Math.abs(card.offsetLeft - grid.scrollLeft);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = index;
+        }
+      });
+      setActiveIndex((prev) => (prev === closestIndex ? prev : closestIndex));
     });
-    setActiveIndex(closestIndex);
   };
 
   return (
@@ -72,33 +97,39 @@ export default function CertificateGallery({ items = [] }) {
             aria-label="Geser untuk melihat sertifikat"
           >
             <div className="certificate-track">
-              {items.map((item, itemIndex) => (
-                <button
-                  className={`certificate-card certificate-card--${accents[itemIndex % accents.length]}`}
-                  key={`${item.title}-${itemIndex}`}
-                  type="button"
-                  onClick={() => setSelectedItem(item)}
-                  aria-label={`Lihat ${item.type?.toLowerCase() || 'sertifikat'}: ${item.title}`}
-                >
-                  <span className="certificate-card-number">
-                    <span>{String(itemIndex + 1).padStart(2, '0')}</span>
-                    <ArrowUpRight size={25} strokeWidth={2.5} />
-                  </span>
-                  <span className="certificate-card-content">
-                    <span className="certificate-issuer">{item.issuer}</span>
-                    <span className="certificate-title">{item.title}</span>
-                    <span className="certificate-meta">
-                      <span className="certificate-type">{item.type || 'Certificate'}</span>
-                      {item.year && <span className="certificate-year">{item.year}</span>}
+              {items.map((item, itemIndex) => {
+                const itemImages = getCertificateImages(item);
+                return (
+                  <button
+                    className={`certificate-card certificate-card--${accents[itemIndex % accents.length]}`}
+                    key={`${item.title}-${itemIndex}`}
+                    type="button"
+                    onClick={() => setSelectedItem(item)}
+                    aria-label={`Lihat ${item.type?.toLowerCase() || 'sertifikat'}: ${item.title}`}
+                  >
+                    <span className="certificate-card-number">
+                      <span>{String(itemIndex + 1).padStart(2, '0')}</span>
+                      {itemImages.length > 1 && (
+                        <small className="certificate-photo-count">{itemImages.length} foto</small>
+                      )}
+                      <ArrowUpRight size={25} strokeWidth={2.5} />
                     </span>
-                    <span className="certificate-view">
-                      <ExternalLink size={16} />
-                      <span>View {item.type?.toLowerCase() || 'certificate'}</span>
-                      <ArrowRight size={19} />
+                    <span className="certificate-card-content">
+                      <span className="certificate-issuer">{item.issuer}</span>
+                      <span className="certificate-title">{item.title}</span>
+                      <span className="certificate-meta">
+                        <span className="certificate-type">{item.type || 'Certificate'}</span>
+                        {item.year && <span className="certificate-year">{item.year}</span>}
+                      </span>
+                      <span className="certificate-view">
+                        <ExternalLink size={16} />
+                        <span>View {item.type?.toLowerCase() || 'certificate'}</span>
+                        <ArrowRight size={19} />
+                      </span>
                     </span>
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -123,7 +154,7 @@ export default function CertificateGallery({ items = [] }) {
           <Award size={28} aria-hidden="true" />
           <div>
             <strong>Belum ada sertifikat atau aktivitas.</strong>
-            <p>Tambahkan data dan gambar sertifikat pada daftar <code>certificates</code> di <code>src/App.jsx</code>.</p>
+            <p>Tambahkan data dan gambar sertifikat pada daftar <code>certificates</code> di <code>src/data/portfolioConfig.js</code>.</p>
           </div>
         </div>
       )}
@@ -135,52 +166,233 @@ export default function CertificateGallery({ items = [] }) {
         className="certificate-preview-modal"
       >
         {selectedItem && (
-          <div className="certificate-preview">
-            <div className="certificate-preview-heading">
-              <span>{selectedItem.issuer}</span>
-              <strong>{selectedItem.title}</strong>
-              {selectedItem.year && <small>{selectedItem.year}</small>}
-            </div>
-            {selectedItem.image ? (
-              selectedItem.format === 'pdf' ? (
-                <iframe
-                  className="certificate-preview-pdf"
-                  src={selectedItem.image}
-                  title={`${selectedItem.title} certificate`}
-                />
-              ) : (
-                <img src={selectedItem.image} alt={`${selectedItem.title} certificate`} />
-              )
-            ) : (
-              <div className="certificate-image-missing">
-                <FileBadge size={34} />
-                <p>Gambar sertifikat belum ditambahkan.</p>
-                <small>Isi properti <code>image</code> pada data sertifikat di <code>src/App.jsx</code>.</small>
-              </div>
-            )}
-            {selectedItem.image && (
-              selectedItem.format === 'pdf' ? (
-                <a className="certificate-open-image certificate-open-pdf" href={selectedItem.image} target="_blank" rel="noopener noreferrer">
-                  Buka PDF di tab baru <ExternalLink size={15} />
-                </a>
-              ) : (
-                <a className="certificate-open-image" href={selectedItem.image} target="_blank" rel="noopener noreferrer">
-                  Buka gambar asli <ExternalLink size={15} />
-                </a>
-              )
-            )}
-            {selectedItem.format === 'pdf' && (
-              <div className="certificate-mobile-pdf-fallback">
-                <FileBadge size={32} aria-hidden="true" />
-                <p>Pratinjau PDF mungkin tidak tersedia di browser mobile.</p>
-                <a href={selectedItem.image} target="_blank" rel="noopener noreferrer">
-                  Buka PDF <ExternalLink size={16} />
-                </a>
-              </div>
-            )}
-          </div>
+          <CertificatePreview
+            key={`${selectedItem.title}-${selectedItem.issuer}`}
+            item={selectedItem}
+            onClose={() => setSelectedItem(null)}
+          />
         )}
       </RetroModal>
     </section>
+  );
+}
+
+function CertificatePreview({ item, onClose }) {
+  const slides = getCertificateImages(item).map((src) => ({
+    src,
+    isPdf: isPdfSource(src, item),
+  }));
+  const slideCount = slides.length;
+  const hasMultipleSlides = slideCount > 1;
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [imageRatios, setImageRatios] = useState({});
+  const touchStartRef = useRef(null);
+  const touchAxisRef = useRef(null);
+
+  const goPrev = useCallback(() => {
+    if (slideCount <= 1) return;
+    setCurrentIndex((prev) => (prev - 1 + slideCount) % slideCount);
+  }, [slideCount]);
+
+  const goNext = useCallback(() => {
+    if (slideCount <= 1) return;
+    setCurrentIndex((prev) => (prev + 1) % slideCount);
+  }, [slideCount]);
+
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (!hasMultipleSlides) return;
+      if (event.key === 'ArrowLeft') goPrev();
+      if (event.key === 'ArrowRight') goNext();
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, hasMultipleSlides, goPrev, goNext]);
+
+  const handleTouchStart = (event) => {
+    if (!hasMultipleSlides) return;
+    touchStartRef.current = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
+    touchAxisRef.current = null;
+  };
+
+  const handleTouchMove = (event) => {
+    if (!hasMultipleSlides || !touchStartRef.current) return;
+    const deltaX = event.touches[0].clientX - touchStartRef.current.x;
+    const deltaY = event.touches[0].clientY - touchStartRef.current.y;
+
+    if (!touchAxisRef.current) {
+      if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) return;
+      if (Math.abs(deltaY) >= Math.abs(deltaX)) {
+        touchAxisRef.current = 'y';
+        return;
+      }
+      touchAxisRef.current = 'x';
+      setIsDragging(true);
+    }
+
+    if (touchAxisRef.current === 'x') {
+      setDragOffset(deltaX);
+    }
+  };
+
+  const handleTouchEnd = (event) => {
+    if (!hasMultipleSlides || !touchStartRef.current) return;
+    const deltaX = event.changedTouches[0].clientX - touchStartRef.current.x;
+    const wasHorizontal = touchAxisRef.current === 'x';
+    touchStartRef.current = null;
+    touchAxisRef.current = null;
+    if (!wasHorizontal) return;
+    setIsDragging(false);
+    setDragOffset(0);
+    if (deltaX > 45) goPrev();
+    else if (deltaX < -45) goNext();
+  };
+
+  const currentSlide = slides[currentIndex] || null;
+  const activeRatio = currentSlide && !currentSlide.isPdf ? imageRatios[currentIndex] : null;
+
+  const handleSlideImageLoad = (index, event) => {
+    const { naturalWidth, naturalHeight } = event.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    setImageRatios((prev) => {
+      if (prev[index] && Math.abs(prev[index] - ratio) < 0.0001) return prev;
+      return { ...prev, [index]: ratio };
+    });
+  };
+
+  return (
+    <div className="certificate-preview">
+      <div className="certificate-preview-heading">
+        <div className="certificate-preview-heading-copy">
+          <span>{item.issuer}</span>
+          <strong>{item.title}</strong>
+          {item.year && <small>{item.year}</small>}
+        </div>
+        {currentSlide && (
+          currentSlide.isPdf ? (
+            <a className="certificate-open-image certificate-open-pdf" href={currentSlide.src} target="_blank" rel="noopener noreferrer">
+              Buka PDF di tab baru <ExternalLink size={15} />
+            </a>
+          ) : (
+            <a className="certificate-open-image" href={currentSlide.src} target="_blank" rel="noopener noreferrer">
+              Buka gambar asli <ExternalLink size={15} />
+            </a>
+          )
+        )}
+      </div>
+
+      {slideCount ? (
+        hasMultipleSlides ? (
+          <div
+            className={`certificate-preview-slider${activeRatio ? ' has-ratio' : ''}`}
+            style={activeRatio ? { '--certificate-ratio': activeRatio } : undefined}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+          >
+            <div className="certificate-preview-viewport">
+              <div
+                className={`certificate-preview-track ${isDragging ? 'dragging' : ''}`}
+                style={{
+                  transform: `translate3d(calc(-${currentIndex * 100}% + ${dragOffset}px), 0, 0)`,
+                }}
+              >
+                {slides.map((slide, idx) => (
+                  <div className="certificate-preview-slide" key={idx}>
+                    {slide.isPdf ? (
+                      <iframe
+                        src={slide.src}
+                        title={`${item.title} certificate ${idx + 1}`}
+                      />
+                    ) : (
+                      <img
+                        src={slide.src}
+                        alt={`${item.title} certificate (${idx + 1}/${slideCount})`}
+                        draggable={false}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        onLoad={(event) => handleSlideImageLoad(idx, event)}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="certificate-preview-controls">
+              <button
+                type="button"
+                className="certificate-preview-nav"
+                onClick={goPrev}
+                aria-label="Foto sebelumnya"
+                title="Sebelumnya (←)"
+              >
+                <ArrowLeft size={17} />
+              </button>
+              <div className="certificate-preview-dots" role="tablist" aria-label="Pilih foto">
+                {slides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    role="tab"
+                    aria-selected={idx === currentIndex}
+                    aria-label={`Foto ${idx + 1} dari ${slideCount}`}
+                    className={`certificate-preview-dot ${idx === currentIndex ? 'active' : ''}`}
+                    onClick={() => setCurrentIndex(idx)}
+                  />
+                ))}
+              </div>
+              <span className="certificate-preview-counter">
+                {currentIndex + 1} / {slideCount}
+              </span>
+              <button
+                type="button"
+                className="certificate-preview-nav"
+                onClick={goNext}
+                aria-label="Foto berikutnya"
+                title="Berikutnya (→)"
+              >
+                <ArrowRight size={17} />
+              </button>
+            </div>
+          </div>
+        ) : currentSlide.isPdf ? (
+          <iframe
+            className="certificate-preview-pdf"
+            src={currentSlide.src}
+            title={`${item.title} certificate`}
+          />
+        ) : (
+          <img src={currentSlide.src} alt={`${item.title} certificate`} decoding="async" />
+        )
+      ) : (
+        <div className="certificate-image-missing">
+          <FileBadge size={34} />
+          <p>Gambar sertifikat belum ditambahkan.</p>
+          <small>Isi properti <code>image</code> atau <code>images</code> pada data sertifikat di <code>src/data/portfolioConfig.js</code>.</small>
+        </div>
+      )}
+
+      {currentSlide?.isPdf && (
+        <div className="certificate-mobile-pdf-fallback">
+          <FileBadge size={32} aria-hidden="true" />
+          <p>Pratinjau PDF mungkin tidak tersedia di browser mobile.</p>
+          <a href={currentSlide.src} target="_blank" rel="noopener noreferrer">
+            Buka PDF <ExternalLink size={16} />
+          </a>
+        </div>
+      )}
+    </div>
   );
 }

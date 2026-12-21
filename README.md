@@ -92,6 +92,23 @@ import WebCertificatePdf from '../assets/certificates/web-certificate.pdf';
 
 Klik kartu untuk membuka media di modal. Properti `image` dapat dihilangkan jika file belum tersedia; modal akan menampilkan petunjuk bahwa file perlu ditambahkan. Untuk menghapus atau mengubah kartu, hapus atau edit objek terkait di array `certificates`.
 
+Untuk sertifikat dengan beberapa foto (bisa di-slide di modal seperti project), gunakan properti `images` berisi array gambar:
+
+```js
+import WebCertificate1 from '../assets/certificates/web-certificate-1.png';
+import WebCertificate2 from '../assets/certificates/web-certificate-2.png';
+
+{
+  issuer: 'Nama penyelenggara',
+  title: 'Nama sertifikat',
+  type: 'Participant',
+  year: '2026',
+  images: [WebCertificate1, WebCertificate2],
+},
+```
+
+Slider di modal mendukung tombol panah, titik navigasi, tombol keyboard ←/→, dan geser (swipe) di layar sentuh. Properti `format: 'pdf'` juga tetap berlaku untuk setiap slide PDF.
+
 ## Deploy ke Cloudflare Workers + D1
 
 Counter api semangat menggunakan D1 (SQLite) dan cookie first-party untuk membatasi satu dukungan per browser/device. Untuk mengaktifkannya:

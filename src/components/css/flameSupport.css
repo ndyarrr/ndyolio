@@ -231,6 +231,14 @@
 
 .flame-support__visual::before { will-change: opacity, filter; }
 
+/* Pause the idle flame loop while the contact section is offscreen. */
+.flame-support.is-paused .flame-support__visual::before,
+.flame-support.is-paused .flame-support__art,
+.flame-support.is-paused .flame-support__shape,
+.flame-support.is-paused .flame-support__spark {
+  animation-play-state: paused;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .flame-support__visual:hover::before {
     opacity: 0.42;
@@ -338,6 +346,8 @@
   .flame-support__art,
   .flame-support__shape,
   .flame-support__visual::before { animation: none; }
+  .flame-support__visual::before,
+  .flame-support__visual::after { filter: blur(20px); }
   .flame-support__button,
   .flame-support__arrow,
   .flame-support__count { transition: none; }

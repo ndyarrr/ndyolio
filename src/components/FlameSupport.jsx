@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './css/flameSupport.css';
 
 const getFlameTier = (count) => {
@@ -14,11 +14,34 @@ export default function FlameSupport() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [justSupported, setJustSupported] = useState(false);
   const [error, setError] = useState('');
+  const [isPaused, setIsPaused] = useState(false);
+  const [shouldFetch, setShouldFetch] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+  const rootRef = useRef(null);
+  const igniteTimerRef = useRef(null);
 
   useEffect(() => {
-    let isMounted = true;
+    const node = rootRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsPaused(!entry.isIntersecting);
+        // Start loading the count shortly before the section scrolls in.
+        if (entry.isIntersecting) setShouldFetch(true);
+      },
+      { threshold: 0.01, rootMargin: '200px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-    fetch('/api/flames')
+  useEffect(() => {
+    if (!shouldFetch) return undefined;
+    let isMounted = true;
+    const controller = new AbortController();
+
+    fetch('/api/flames', { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error('Failed to load the number of fires.');
         return response.json();
@@ -28,8 +51,10 @@ export default function FlameSupport() {
         setCount(data.count);
         setHasSupported(data.hasSupported);
       })
-      .catch(() => {
-        if (isMounted) setError('The fire could not be loaded. Please try again in a moment.');
+      .catch((err) => {
+        if (isMounted && err?.name !== 'AbortError') {
+          setError('The fire could not be loaded. Please try again in a moment.');
+        }
       })
       .finally(() => {
         if (isMounted) setIsLoading(false);
@@ -37,7 +62,12 @@ export default function FlameSupport() {
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
+  }, [shouldFetch]);
+
+  useEffect(() => () => {
+    if (igniteTimerRef.current) window.clearTimeout(igniteTimerRef.current);
   }, []);
 
   const giveSupport = async () => {
@@ -54,7 +84,11 @@ export default function FlameSupport() {
       setCount(data.count);
       setHasSupported(data.hasSupported);
       setJustSupported(true);
-      window.setTimeout(() => setJustSupported(false), 900);
+      if (igniteTimerRef.current) window.clearTimeout(igniteTimerRef.current);
+      igniteTimerRef.current = window.setTimeout(() => {
+        igniteTimerRef.current = null;
+        setJustSupported(false);
+      }, 900);
     } catch {
       setError('Not successful. Check your connection and try again.');
     } finally {
@@ -66,7 +100,8 @@ export default function FlameSupport() {
 
   return (
     <section
-      className={`flame-support flame-support--${tier} ${justSupported ? 'is-ignited' : ''}`}
+      ref={rootRef}
+      className={`flame-support flame-support--${tier}${justSupported ? ' is-ignited' : ''}${isPaused ? ' is-paused' : ''}`}
       aria-label="Berikan semangat"
     >
       <div className="flame-support__flame-group">

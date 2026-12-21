@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FaInstagram } from "react-icons/fa";
 import './css/contact.css';
 import FlameSupport from './FlameSupport';
@@ -11,6 +11,11 @@ export default function ContactForm() {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const submitTimerRef = useRef(null);
+
+  useEffect(() => () => {
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+  }, []);
 
   const topics = ['Say Hi', 'Collab', 'Project', 'Hire Me'];
 
@@ -30,7 +35,9 @@ export default function ContactForm() {
     // Simulate API call
     console.log('Sending message:', formData);
     setSubmitted(true);
-    setTimeout(() => {
+    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+    submitTimerRef.current = setTimeout(() => {
+      submitTimerRef.current = null;
       setSubmitted(false);
       setFormData({ name: '', email: '', subject: 'Say Hi', message: '' });
     }, 4000);

@@ -1,13 +1,14 @@
-import WebsitePortfolio from '../assets/project/web/web_porto.png';
-import WebsiteEKantin from '../assets/project/web/e_kantin.png';
-import WebsiteEJurnal from '../assets/project/web/e_jurnal.png';
+import WebsitePortfolio from '../assets/project/web/web_porto.webp';
+import WebsiteEKantin from '../assets/project/web/e_kantin.webp';
+import WebsiteEJurnal from '../assets/project/web/e_jurnal.webp';
 
-import Sddm1 from '../assets/project/sddm/material-you.png';
-import Sddm2 from '../assets/project/sddm/classic.png';
+import Sddm1 from '../assets/project/sddm/material-you.webp';
+import Sddm2 from '../assets/project/sddm/classic.webp';
 
-import Sic8s1 from '../assets/certificates/sic8s1.png';
-import Meta4Sec from '../assets/certificates/meta4sec.png';
-import HackTheWeb from '../assets/certificates/hacktheweb.png';
+import Sic8s1 from '../assets/certificates/sic8s1.webp';
+import Sic8s2 from '../assets/certificates/sic8s2.webp';
+import Meta4Sec from '../assets/certificates/meta4sec.webp';
+import HackTheWeb from '../assets/certificates/hacktheweb.webp';
 
 /**
  * Pusat konfigurasi konten portfolio.
@@ -83,12 +84,21 @@ export const certificates = [
   //   image: SamsungCertificatePdf,
   //   format: 'pdf',
   // },
+  // Untuk beberapa foto (slider di modal preview), gunakan `images: [Foto1, Foto2]`.
+  // import SamsungCertificate2 from '../assets/certificates/samsung-2.png';
+  // {
+  //   issuer: 'Samsung',
+  //   title: 'Innovation Campus',
+  //   type: 'Participant',
+  //   year: '2026',
+  //   images: [SamsungCertificate, SamsungCertificate2],
+  // },
   {
-    issuer: 'SIC BATCH 8 STAGE 1',
+    issuer: 'SIC BATCH 8',
     title: 'certificate of expertise',
     type: 'Participant',
     year: '2026',
-    image: Sic8s1,
+    images: [Sic8s1, Sic8s2],
   },
   {
     issuer: 'Meta 4 Sec Capture The Flag',

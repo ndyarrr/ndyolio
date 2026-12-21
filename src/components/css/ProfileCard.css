@@ -463,6 +463,7 @@
     transparent 80%
   );
   transform: skewX(-20deg);
+  will-change: transform;
   animation: imgShineSweep 5s ease-in-out infinite;
 }
 
@@ -479,8 +480,18 @@
 }
 
 @keyframes imgShineSweep {
-  0%, 100% { left: -100%; }
-  50%      { left: 150%; }
+  0%, 100% { transform: translateX(0) skewX(-20deg); }
+  50%      { transform: translateX(416.67%) skewX(-20deg); }
+}
+
+/* Pause offscreen hero animations so scrolling stays smooth. */
+.pc-card-paused .pc-shape,
+.pc-card-paused .pc-img-shine::before {
+  animation-play-state: paused;
+}
+
+.pc-card-paused .pc-ishape {
+  will-change: auto;
 }
 
 /* Neobrutalist sub-card user info details */
@@ -670,5 +681,12 @@
   .pc-shape--dot {
     width: 7px;
     height: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-shape,
+  .pc-img-shine::before {
+    animation: none;
   }
 }

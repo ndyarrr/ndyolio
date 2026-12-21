@@ -18,6 +18,7 @@ const createTouchTexture = () => {
   texture.generateMipmaps = false;
   const trail = [];
   let last = null;
+  let wasActive = false;
   const maxAge = 64;
   let radius = 0.1 * size;
   const speed = 1 / maxAge;
@@ -62,6 +63,7 @@ const createTouchTexture = () => {
     trail.push({ x: norm.x, y: norm.y, age: 0, force, vx, vy });
   };
   const update = () => {
+    if (!trail.length && !wasActive) return;
     clear();
     for (let i = trail.length - 1; i >= 0; i--) {
       const point = trail[i];
@@ -73,6 +75,7 @@ const createTouchTexture = () => {
     }
     for (let i = 0; i < trail.length; i++) drawPoint(trail[i]);
     texture.needsUpdate = true;
+    wasActive = trail.length > 0;
   };
   return {
     canvas,
@@ -84,6 +87,9 @@ const createTouchTexture = () => {
     },
     get radiusScale() {
       return radius / (0.1 * size);
+    },
+    isActive() {
+      return trail.length > 0 || wasActive;
     },
     size
   };
@@ -312,7 +318,6 @@ const PixelBlast = ({
   color = '#B497CF',
   className,
   style,
-  antialias = true,
   patternScale = 2,
   patternDensity = 1,
   liquid = false,
@@ -335,67 +340,74 @@ const PixelBlast = ({
   const speedRef = useRef(speed);
 
   const threeRef = useRef(null);
-  const prevConfigRef = useRef(null);
 
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
     const mediaQuery = window.matchMedia('(max-width: 768px)');
-    setIsMobile(mediaQuery.matches);
-    const handleResize = (e) => {
+    const handleChange = (e) => {
       setIsMobile(e.matches);
     };
-    mediaQuery.addEventListener('change', handleResize);
-    return () => mediaQuery.removeEventListener('change', handleResize);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
     speedRef.current = speed;
-    const needsReinitKeys = ['antialias', 'liquid', 'noiseAmount'];
-    const cfg = { antialias, liquid, noiseAmount };
-    let mustReinit = false;
-    if (!threeRef.current) mustReinit = true;
-    else if (prevConfigRef.current) {
-      for (const k of needsReinitKeys)
-        if (prevConfigRef.current[k] !== cfg[k]) {
-          mustReinit = true;
-          break;
-        }
+  }, [speed]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    const dispose = (t) => {
+      if (!t) return;
+      t.resizeObserver?.disconnect();
+      t.visibilityObserver?.disconnect();
+      cancelAnimationFrame(t.raf);
+      t.quad?.geometry.dispose();
+      t.material.dispose();
+      t.touch?.texture?.dispose();
+      t.composer?.dispose();
+      t.renderer.dispose();
+      t.renderer.forceContextLoss();
+      if (t.renderer.domElement.parentElement === t.container) {
+        t.container.removeChild(t.renderer.domElement);
+      }
+      if (threeRef.current === t) threeRef.current = null;
+    };
+
+    if (threeRef.current) dispose(threeRef.current);
+
+    const canvas = document.createElement('canvas');
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+    const lowPower = isMobile || cores <= 4;
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      // The shader already antialiases its own shapes; MSAA on a full-screen
+      // transparent quad only adds GPU cost.
+      antialias: false,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    if (isMobile) {
+      renderer.domElement.style.imageRendering = 'pixelated';
     }
-    if (mustReinit) {
-      if (threeRef.current) {
-        const t = threeRef.current;
-        t.resizeObserver?.disconnect();
-        cancelAnimationFrame(t.raf);
-        t.quad?.geometry.dispose();
-        t.material.dispose();
-        t.composer?.dispose();
-        t.renderer.dispose();
-        t.renderer.forceContextLoss();
-        if (t.renderer.domElement.parentElement === container) container.removeChild(t.renderer.domElement);
-        threeRef.current = null;
-      }
-      const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-      const canvas = document.createElement('canvas');
-      const renderer = new THREE.WebGLRenderer({
-        canvas,
-        antialias: antialias && !isMobile,
-        alpha: true,
-        powerPreference: 'high-performance'
-      });
-      renderer.domElement.style.width = '100%';
-      renderer.domElement.style.height = '100%';
-      if (isMobile) {
-        renderer.domElement.style.imageRendering = 'pixelated';
-      }
-      renderer.setPixelRatio(isMobile ? 0.35 : Math.min(window.devicePixelRatio || 1, 1.5));
-      container.appendChild(renderer.domElement);
-      if (transparent) renderer.setClearAlpha(0);
-      else renderer.setClearColor(0x000000, 1);
-      const uniforms = {
+    // Rendering at devicePixelRatio > 1 for a low-frequency pixel-art
+    // background wastes a lot of fill rate. The shader scales uPixelSize by
+    // the pixel ratio, so the visual grid stays the same.
+    renderer.setPixelRatio(
+      isMobile ? 0.35 : Math.min(window.devicePixelRatio || 1, lowPower ? 0.8 : 1)
+    );
+    container.appendChild(renderer.domElement);
+    if (transparent) renderer.setClearAlpha(0);
+    else renderer.setClearColor(0x000000, 1);
+    const uniforms = {
         uResolution: { value: new THREE.Vector2(0, 0) },
         uTime: { value: 0 },
         uColor: { value: new THREE.Color(color) },
@@ -454,7 +466,7 @@ const PixelBlast = ({
       let composer;
       let touch;
       let liquidEffect;
-      const useLiquid = liquid && !isMobile;
+      const useLiquid = liquid && !isMobile && cores > 2;
       if (useLiquid) {
         touch = createTouchTexture();
         touch.radiusScale = liquidRadius;
@@ -489,7 +501,13 @@ const PixelBlast = ({
         if (composer && composer.passes.length > 0) composer.passes.forEach(p => (p.renderToScreen = false));
         composer.addPass(noisePass);
       }
-      if (composer) composer.setSize(renderer.domElement.width, renderer.domElement.height);
+      const composerEffects = [];
+      if (composer) {
+        composer.passes.forEach(p => {
+          if (p.effects) composerEffects.push(...p.effects);
+        });
+        composer.setSize(renderer.domElement.width, renderer.domElement.height);
+      }
       const mapToPixels = e => {
         const rect = renderer.domElement.getBoundingClientRect();
         const scaleX = renderer.domElement.width / rect.width;
@@ -522,33 +540,68 @@ const PixelBlast = ({
         passive: true
       });
 
+      const visibilityObserver = typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              visibilityRef.current.visible = entry.isIntersecting;
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+      visibilityObserver?.observe(container);
+
+      const prefersReducedMotion = typeof window !== 'undefined'
+        && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const FRAME_INTERVAL = 1000 / (lowPower ? 20 : 24);
       let raf = 0;
-      const animate = () => {
+      let lastRenderTime = 0;
+
+      const renderFrame = () => {
+        const time = timeOffset + clock.getElapsedTime() * speedRef.current;
+        uniforms.uTime.value = time;
+        uniforms.uScrollY.value = window.scrollY * (window.devicePixelRatio || 1) * 0.1;
+        if (liquidEffect) liquidEffect.uniforms.get('uTime').value = time;
+
+        if (composer) {
+          // The liquid lens is an identity pass while the touch trail is
+          // empty. Skip the extra full-screen composer pass in that state.
+          const needsComposer = !touch || noiseAmount > 0 || touch.isActive();
+          if (needsComposer) {
+            if (touch) touch.update();
+            for (let i = 0; i < composerEffects.length; i += 1) {
+              const u = composerEffects[i].uniforms?.get('uTime');
+              if (u) u.value = time;
+            }
+            composer.render();
+            return;
+          }
+        }
+        renderer.render(scene, camera);
+      };
+
+      const animate = (timestamp = performance.now()) => {
+        raf = requestAnimationFrame(animate);
+        if (autoPauseOffscreen && !visibilityRef.current.visible) return;
         if (
-          (autoPauseOffscreen && !visibilityRef.current.visible) ||
-          document.body.classList.contains('lightbox-open')
+          document.hidden ||
+          document.body.classList.contains('lightbox-open') ||
+          document.body.classList.contains('modal-open')
         ) {
-          raf = requestAnimationFrame(animate);
           return;
         }
-        uniforms.uTime.value = timeOffset + clock.getElapsedTime() * speedRef.current;
-        if (liquidEffect) liquidEffect.uniforms.get('uTime').value = uniforms.uTime.value;
-        if (composer) {
-          if (touch) touch.update();
-          composer.passes.forEach(p => {
-            const effs = p.effects;
-            if (effs)
-              effs.forEach(eff => {
-                const u = eff.uniforms?.get('uTime');
-                if (u) u.value = uniforms.uTime.value;
-              });
-          });
-          composer.render();
-        } else renderer.render(scene, camera);
-        raf = requestAnimationFrame(animate);
+        if (timestamp - lastRenderTime < FRAME_INTERVAL) return;
+        lastRenderTime = timestamp;
+        renderFrame();
       };
-      raf = requestAnimationFrame(animate);
+
+      if (prefersReducedMotion) {
+        renderFrame();
+      } else {
+        raf = requestAnimationFrame(animate);
+      }
+
       threeRef.current = {
+        container,
         renderer,
         scene,
         camera,
@@ -557,6 +610,7 @@ const PixelBlast = ({
         clickIx: 0,
         uniforms,
         resizeObserver: ro,
+        visibilityObserver,
         raf,
         quad,
         timeOffset,
@@ -564,86 +618,31 @@ const PixelBlast = ({
         touch,
         liquidEffect
       };
-    } else {
-      const t = threeRef.current;
-      t.uniforms.uShapeType.value = SHAPE_MAP[variant] ?? 0;
-      t.uniforms.uPixelSize.value = pixelSize * t.renderer.getPixelRatio();
-      t.uniforms.uColor.value.set(color);
-      t.uniforms.uScale.value = patternScale;
-      t.uniforms.uDensity.value = patternDensity;
-      t.uniforms.uPixelJitter.value = pixelSizeJitter;
-      t.uniforms.uEnableRipples.value = enableRipples ? 1 : 0;
-      t.uniforms.uRippleIntensity.value = rippleIntensityScale;
-      t.uniforms.uRippleThickness.value = rippleThickness;
-      t.uniforms.uRippleSpeed.value = rippleSpeed;
-      t.uniforms.uEdgeFade.value = edgeFade;
-      if (transparent) t.renderer.setClearAlpha(0);
-      else t.renderer.setClearColor(0x000000, 1);
-      if (t.liquidEffect) {
-        const uStrength = t.liquidEffect;
-        if (uStrength) uStrength.value = liquidStrength;
-        const uFreq = t.liquidEffect.uniforms.get('uFreq');
-        if (uFreq) uFreq.value = liquidWobbleSpeed;
-      }
-      if (t.touch) t.touch.radiusScale = liquidRadius;
-      t.uniforms.uScrollY.value = window.scrollY * (window.devicePixelRatio || 1) * 0.3;
-    }
-    prevConfigRef.current = cfg;
-    return () => {
-      if (threeRef.current && mustReinit) return;
-      if (!threeRef.current) return;
-      const t = threeRef.current;
-      t.resizeObserver?.disconnect();
-      cancelAnimationFrame(t.raf);
-      t.quad?.geometry.dispose();
-      t.material.dispose();
-      t.composer?.dispose();
-      t.renderer.dispose();
-      t.renderer.forceContextLoss();
-      if (t.renderer.domElement.parentElement === container) container.removeChild(t.renderer.domElement);
-      threeRef.current = null;
-    };
-  }, [
-    antialias,
-    liquid,
-    noiseAmount,
-    pixelSize,
-    patternScale,
-    patternDensity,
-    enableRipples,
-    rippleIntensityScale,
-    rippleThickness,
-    rippleSpeed,
-    pixelSizeJitter,
-    edgeFade,
-    transparent,
-    liquidStrength,
-    liquidRadius,
-    liquidWobbleSpeed,
-    autoPauseOffscreen,
-    variant,
-    color,
-    speed,
-    isMobile
-  ]);
 
-  useEffect(() => {
-    if (isMobile) return;
-    const handleScroll = () => {
-      const dpr = window.devicePixelRatio || 1;
-      const val = window.scrollY * dpr * 0.1;
-      if (threeRef.current?.uniforms?.uScrollY) {
-        threeRef.current.uniforms.uScrollY.value = val;
-      }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    // Run once after current render cycle to catch initial scroll position
-    const timer = setTimeout(handleScroll, 0);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [isMobile]);
+      return () => {
+        dispose(threeRef.current);
+      };
+    }, [
+      liquid,
+      noiseAmount,
+      pixelSize,
+      patternScale,
+      patternDensity,
+      enableRipples,
+      rippleIntensityScale,
+      rippleThickness,
+      rippleSpeed,
+      pixelSizeJitter,
+      edgeFade,
+      transparent,
+      liquidStrength,
+      liquidRadius,
+      liquidWobbleSpeed,
+      autoPauseOffscreen,
+      variant,
+      color,
+      isMobile
+    ]);
 
   return (
     <div

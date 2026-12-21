@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import './App.css';
 import BottomNav from "./components/BottomNavbar";
 import ProfileCard from "./components/ProfileCard";
@@ -11,11 +11,12 @@ import CertificateGallery from './components/CertificateGallery.jsx';
 import { certificates } from './data/portfolioConfig.js';
 import CardEdu from './components/cardEducation.jsx';
 import ProjectSlider from './components/projectContainer.jsx';
-import PixelBlast from './components/PixelBlast';
 import ContactForm from './components/ContactForm';
 import Marquee from './components/Marquee';
 import RetroModal from './components/RetroModal';
 import CollaborativeBuildIntro from './components/CollaborativeBuildIntro';
+
+const PixelBlast = lazy(() => import('./components/PixelBlast'));
 
 const getAge = (birthDateString) => {
   const today = new Date();
@@ -40,6 +41,32 @@ const aboutData = {
 
 export default function App() {
   const [modalOpen, setModalOpen] = useState(null);
+  const [showBackground, setShowBackground] = useState(false);
+
+  // Mount the WebGL background after first paint so its shader compilation
+  // does not compete with the initial hero render.
+  useEffect(() => {
+    let idleId;
+    let timerId;
+    const mountBackground = () => setShowBackground(true);
+    const scheduleIdleMount = () => {
+      if (typeof window.requestIdleCallback === 'function') {
+        idleId = window.requestIdleCallback(mountBackground, { timeout: 900 });
+      } else {
+        mountBackground();
+      }
+    };
+    // Wait a beat so the first hero paint/typing animation starts before the
+    // background chunk is fetched and its shader is compiled.
+    timerId = window.setTimeout(() => {
+      timerId = undefined;
+      scheduleIdleMount();
+    }, 450);
+    return () => {
+      if (timerId !== undefined) window.clearTimeout(timerId);
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
+    };
+  }, []);
 
   const handleCvDownload = () => {
     setModalOpen('resume');
@@ -49,25 +76,29 @@ export default function App() {
     <>
       <CollaborativeBuildIntro />
       <div className="bg-canvas-wrapper">
-        <PixelBlast
-          variant="circle"
-          pixelSize={5}
-          color="#f43f5e"
-          patternScale={2.5}
-          patternDensity={1.35}
-          pixelSizeJitter={0.4}
-          enableRipples
-          rippleSpeed={0.3}
-          rippleThickness={0.1}
-          rippleIntensityScale={1.2}
-          liquid
-          liquidStrength={0.08}
-          liquidRadius={1.0}
-          liquidWobbleSpeed={4.0}
-          speed={0.4}
-          edgeFade={0}
-          transparent
-        />
+        {showBackground && (
+          <Suspense fallback={null}>
+            <PixelBlast
+              variant="circle"
+              pixelSize={5}
+              color="#f43f5e"
+              patternScale={2.5}
+              patternDensity={1.35}
+              pixelSizeJitter={0.4}
+              enableRipples
+              rippleSpeed={0.3}
+              rippleThickness={0.1}
+              rippleIntensityScale={1.2}
+              liquid
+              liquidStrength={0.08}
+              liquidRadius={1.0}
+              liquidWobbleSpeed={4.0}
+              speed={0.4}
+              edgeFade={0}
+              transparent
+            />
+          </Suspense>
+        )}
       </div>
       <div className="content-wrapper">
         <BottomNav />
