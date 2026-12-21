@@ -123,3 +123,14 @@ Jalankan login Cloudflare dengan `npx wrangler login` bila diminta. Cookie memba
 ### Menjalankan API secara lokal
 
 Vite tidak menjalankan Worker/D1, jadi API semangat perlu Wrangler lokal. Siapkan database lokal sekali dengan `npm run db:migrate:local`, lalu jalankan `npm run dev:worker` di terminal pertama dan `npm run dev` di terminal kedua. Vite meneruskan request `/api/*` ke Worker lokal pada port 8787.
+
+### Form kontak (Resend)
+
+Form kontak mengirim pesan lewat `POST /api/contact` di Worker menggunakan API Resend.
+
+1. Buat API key di [Resend](https://resend.com/api-keys).
+2. Simpan sebagai secret Cloudflare: `npx wrangler secret put RESEND_API_KEY`.
+3. Default email tujuan adalah `itzfanzzzzz@gmail.com` dan pengirim `Portfolio Contact <onboarding@resend.dev>`. Untuk memakai domain sendiri yang sudah diverifikasi di Resend, atur `CONTACT_FROM_EMAIL`; untuk mengganti tujuan, atur `CONTACT_TO_EMAIL`.
+4. Deploy ulang dengan `npm run deploy`.
+
+Untuk lokal, buat file `.dev.vars` berisi `RESEND_API_KEY=...`, lalu jalankan `npm run db:migrate:local`, `npm run dev:worker`, dan `npm run dev`. Jangan commit file `.dev.vars`.

@@ -13,3 +13,9 @@ CREATE TABLE IF NOT EXISTS site_counters (
   name TEXT PRIMARY KEY NOT NULL,
   count INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS contact_rate_limits (
+  rate_key TEXT PRIMARY KEY NOT NULL,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0
+);

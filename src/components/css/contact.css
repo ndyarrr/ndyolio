@@ -184,6 +184,39 @@
   margin-top: 10px;
 }
 
+.submit-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+  transform: none;
+}
+
+.form-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid #b42318;
+  border-radius: 4px;
+  background: #fef3f2;
+  color: #b42318;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.dark .form-error {
+  border-color: #ff8a80;
+  background: #3b1714;
+  color: #ffb4ab;
+}
+
+.contact-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 /* Social links pane */
 .socials-container {
   flex: 0.8;

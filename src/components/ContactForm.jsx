@@ -11,6 +11,9 @@ export default function ContactForm() {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [website, setWebsite] = useState('');
   const submitTimerRef = useRef(null);
 
   useEffect(() => () => {
@@ -28,19 +31,42 @@ export default function ContactForm() {
     setFormData((prev) => ({ ...prev, subject: topic }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.email || !formData.message) return;
+    if (isSubmitting) return;
+    if (!formData.name.trim() || !formData.email.trim() || !formData.message.trim()) return;
 
-    // Simulate API call
-    console.log('Sending message:', formData);
-    setSubmitted(true);
-    if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
-    submitTimerRef.current = setTimeout(() => {
-      submitTimerRef.current = null;
-      setSubmitted(false);
-      setFormData({ name: '', email: '', subject: 'Say Hi', message: '' });
-    }, 4000);
+    setIsSubmitting(true);
+    setSubmitError('');
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ ...formData, website }),
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.error || 'Failed to send message. Please try again.');
+      }
+
+      setSubmitted(true);
+      setWebsite('');
+      if (submitTimerRef.current) clearTimeout(submitTimerRef.current);
+      submitTimerRef.current = setTimeout(() => {
+        submitTimerRef.current = null;
+        setSubmitted(false);
+        setFormData({ name: '', email: '', subject: 'Say Hi', message: '' });
+      }, 4000);
+    } catch (error) {
+      setSubmitError(error?.message || 'Failed to send message. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -63,10 +89,22 @@ export default function ContactForm() {
             {submitted ? (
               <div className="success-message">
                 <h3><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: 'middle', marginRight: '6px' }}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg> Terkirim!</h3>
-                <p>Terima kasih pesannya, Fandy akan segera menghubungi Anda kembali!</p>
+                <p>Thank you for your message; I will get back to you shortly!</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="contact-form">
+                <div className="contact-honeypot" aria-hidden="true">
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    name="website"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
                 <div className="form-group">
                   <label htmlFor="contact-name">Full Name</label>
                   <input
@@ -122,8 +160,12 @@ export default function ContactForm() {
                   ></textarea>
                 </div>
 
-                <button type="submit" className="neobrutal-btn submit-btn">
-                  Send Message
+                {submitError && (
+                  <p className="form-error" role="alert">{submitError}</p>
+                )}
+
+                <button type="submit" className="neobrutal-btn submit-btn" disabled={isSubmitting}>
+                  {isSubmitting ? 'Sending...' : 'Send Message'}
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="22" y1="2" x2="11" y2="13"></line>
                     <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
