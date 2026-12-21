@@ -111,7 +111,7 @@ Slider di modal mendukung tombol panah, titik navigasi, tombol keyboard ←/→,
 
 ## Deploy ke Cloudflare Workers + D1
 
-Counter api semangat menggunakan D1 (SQLite) dan cookie first-party untuk membatasi satu dukungan per browser/device. Untuk mengaktifkannya:
+Counter api semangat dan total pengunjung memakai D1 (SQLite) dan cookie first-party untuk membatasi satu dukungan/pengunjung per browser/device. Untuk mengaktifkannya:
 
 1. Buat database D1: `npx wrangler d1 create ndyolio-flames`.
 2. Salin `database_id` dari output ke `database_id` di `wrangler.jsonc`.

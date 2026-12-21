@@ -8,3 +8,8 @@ CREATE TABLE IF NOT EXISTS flame_count_adjustments (
   amount INTEGER NOT NULL CHECK (amount >= 0),
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS visitors (
+  device_id TEXT PRIMARY KEY NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

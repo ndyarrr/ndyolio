@@ -12,6 +12,7 @@ import { certificates } from './data/portfolioConfig.js';
 import CardEdu from './components/cardEducation.jsx';
 import ProjectSlider from './components/projectContainer.jsx';
 import ContactForm from './components/ContactForm';
+import VisitorFooter from './components/VisitorFooter';
 import Marquee from './components/Marquee';
 import RetroModal from './components/RetroModal';
 import CollaborativeBuildIntro from './components/CollaborativeBuildIntro';
@@ -226,6 +227,8 @@ export default function App() {
         <section id="contact" className="section contact-layout">
           <ContactForm />
         </section>
+
+        <VisitorFooter />
       </div>
 
       {/* Retro Modals definitions */}

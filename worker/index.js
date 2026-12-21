@@ -1,14 +1,19 @@
-const COOKIE_NAME = 'flame_device';
+const FLAME_COOKIE_NAME = 'flame_device';
+const VISITOR_COOKIE_NAME = 'visitor_device';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-function getDeviceId(request) {
+function getDeviceId(request, cookieName) {
   const cookieHeader = request.headers.get('Cookie') || '';
   const cookie = cookieHeader
     .split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${COOKIE_NAME}=`));
-  const value = cookie?.slice(COOKIE_NAME.length + 1);
+    .find((part) => part.startsWith(`${cookieName}=`));
+  const value = cookie?.slice(cookieName.length + 1);
   return value && /^[\da-f-]{36}$/i.test(value) ? value : null;
+}
+
+function deviceCookie(cookieName, deviceId) {
+  return `${cookieName}=${deviceId}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}`;
 }
 
 function jsonResponse(data, status = 200, headers = {}) {
@@ -28,7 +33,7 @@ async function handleFlames(request, env) {
     return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'GET, POST' });
   }
 
-  let deviceId = getDeviceId(request);
+  let deviceId = getDeviceId(request, FLAME_COOKIE_NAME);
   const setCookie = !deviceId;
   if (!deviceId) deviceId = crypto.randomUUID();
 
@@ -57,7 +62,7 @@ async function handleFlames(request, env) {
       .first();
     const count = Number(row?.count || 0);
     const headers = setCookie
-      ? { 'Set-Cookie': `${COOKIE_NAME}=${deviceId}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}` }
+      ? { 'Set-Cookie': deviceCookie(FLAME_COOKIE_NAME, deviceId) }
       : {};
 
     return jsonResponse({ count, hasSupported }, 200, headers);
@@ -66,9 +71,41 @@ async function handleFlames(request, env) {
   }
 }
 
+async function handleVisitors(request, env) {
+  if (!env.DB) return jsonResponse({ error: 'D1 database is not configured.' }, 503);
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
+  }
+
+  let deviceId = getDeviceId(request, VISITOR_COOKIE_NAME);
+  const setCookie = !deviceId;
+  if (!deviceId) deviceId = crypto.randomUUID();
+
+  try {
+    await env.DB
+      .prepare('INSERT OR IGNORE INTO visitors (device_id) VALUES (?)')
+      .bind(deviceId)
+      .run();
+
+    const row = await env.DB
+      .prepare('SELECT COUNT(*) AS count FROM visitors')
+      .first();
+    const count = Number(row?.count || 0);
+    const headers = setCookie
+      ? { 'Set-Cookie': deviceCookie(VISITOR_COOKIE_NAME, deviceId) }
+      : {};
+
+    return jsonResponse({ count }, 200, headers);
+  } catch {
+    return jsonResponse({ error: 'Unable to read visitor count.' }, 500);
+  }
+}
+
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === '/api/flames') return handleFlames(request, env);
+    const pathname = new URL(request.url).pathname;
+    if (pathname === '/api/flames') return handleFlames(request, env);
+    if (pathname === '/api/visitors') return handleVisitors(request, env);
     return env.ASSETS.fetch(request);
   },
 };
