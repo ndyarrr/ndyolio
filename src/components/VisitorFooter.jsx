@@ -62,7 +62,7 @@ export default function VisitorFooter() {
   return (
     <footer className="visitor-footer" aria-label="Total pengunjung">
       <div className="visitor-footer__badge">
-        <span className="visitor-footer__label">Total Pengunjung</span>
+        <span className="visitor-footer__label">Visitors</span>
         <strong
           className="visitor-footer__count"
           aria-live="polite"

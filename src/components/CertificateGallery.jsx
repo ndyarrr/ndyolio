@@ -110,7 +110,7 @@ export default function CertificateGallery({ items = [] }) {
                     <span className="certificate-card-number">
                       <span>{String(itemIndex + 1).padStart(2, '0')}</span>
                       {itemImages.length > 1 && (
-                        <small className="certificate-photo-count">{itemImages.length} foto</small>
+                        <small className="certificate-photo-count">{itemImages.length} Photo</small>
                       )}
                       <ArrowUpRight size={25} strokeWidth={2.5} />
                     </span>
@@ -286,7 +286,7 @@ function CertificatePreview({ item, onClose }) {
             </a>
           ) : (
             <a className="certificate-open-image" href={currentSlide.src} target="_blank" rel="noopener noreferrer">
-              Buka gambar asli <ExternalLink size={15} />
+              Open full image <ExternalLink size={15} />
             </a>
           )
         )}

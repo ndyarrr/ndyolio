@@ -55,6 +55,7 @@ const BUILD_PIECES = [
   { selector: '.contact-window', label: 'Contact form', cursor: 4 },
   { selector: '.flame-support', label: 'Support flame', cursor: 0 },
   { selector: '.socials-container', label: 'Social links', cursor: 3 },
+  { selector: '.visitor-footer__badge', label: 'Visitor count', cursor: 5 },
 ];
 
 function CollaboratorCursor({ id, name, color }) {

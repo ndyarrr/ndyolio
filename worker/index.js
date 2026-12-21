@@ -1,5 +1,4 @@
 const FLAME_COOKIE_NAME = 'flame_device';
-const VISITOR_COOKIE_NAME = 'visitor_device';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
 function getDeviceId(request, cookieName) {
@@ -77,25 +76,18 @@ async function handleVisitors(request, env) {
     return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'GET' });
   }
 
-  let deviceId = getDeviceId(request, VISITOR_COOKIE_NAME);
-  const setCookie = !deviceId;
-  if (!deviceId) deviceId = crypto.randomUUID();
-
   try {
-    await env.DB
-      .prepare('INSERT OR IGNORE INTO visitors (device_id) VALUES (?)')
-      .bind(deviceId)
-      .run();
-
+    // Every page open/refresh increments the total visitor counter.
     const row = await env.DB
-      .prepare('SELECT COUNT(*) AS count FROM visitors')
+      .prepare(`
+        INSERT INTO site_counters (name, count) VALUES ('visitors', 1)
+        ON CONFLICT(name) DO UPDATE SET count = count + 1
+        RETURNING count
+      `)
       .first();
     const count = Number(row?.count || 0);
-    const headers = setCookie
-      ? { 'Set-Cookie': deviceCookie(VISITOR_COOKIE_NAME, deviceId) }
-      : {};
 
-    return jsonResponse({ count }, 200, headers);
+    return jsonResponse({ count });
   } catch {
     return jsonResponse({ error: 'Unable to read visitor count.' }, 500);
   }
