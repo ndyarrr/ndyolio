@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback, useMemo } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useCallback, useMemo } from "react";
 import "./css/projectContainer.css";
 import { projects as allProjects } from "../data/portfolioConfig";
 
@@ -220,6 +220,22 @@ export default function ProjectSlider() {
     const visibleProjects = isMobile
         ? projects.slice((safeMobilePage - 1) * MOBILE_PAGE_SIZE, safeMobilePage * MOBILE_PAGE_SIZE)
         : projects;
+
+    // Saat filter di mobile membuat daftar project lebih pendek, pastikan sisa
+    // tinggi halaman dari daftar sebelumnya tidak meninggalkan area kosong.
+    useLayoutEffect(() => {
+        if (typeof window === "undefined") return;
+        const maxScroll = Math.max(
+            0,
+            document.documentElement.scrollHeight - window.innerHeight,
+        );
+        if (window.scrollY <= maxScroll) return;
+        const root = document.documentElement;
+        const previousBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, maxScroll);
+        root.style.scrollBehavior = previousBehavior;
+    }, [activeFolder, pathInput, isMobile, visibleProjects.length]);
 
     useEffect(() => {
         const slider = scrollRef.current;

@@ -291,15 +291,19 @@
     .project-slider {
         padding: 10px;
         border-radius: 8px;
+        height: auto;
+        min-height: 0;
     }
     
     .project-track {
         flex-direction: column;
         gap: 14px;
         padding: 4px 2px;
-        overflow-x: visible;
+        overflow: visible;
         mask-image: none;
         -webkit-mask-image: none;
+        height: auto;
+        min-height: 0;
     }
     
     .project-item {
@@ -625,6 +629,8 @@
 @media (max-width: 768px) {
   .project-window {
     flex-direction: column;
+    height: auto;
+    min-height: 0;
   }
   .project-sidebar {
     width: 100%;
@@ -652,6 +658,10 @@
   }
   .project-slider-content {
     padding: 12px;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    height: auto;
+    min-height: 0;
   }
   .project-path-bar {
     margin-bottom: 10px;
