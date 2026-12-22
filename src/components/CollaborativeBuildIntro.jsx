@@ -31,8 +31,8 @@ const BUILD_PIECES = [
   { selector: '.text-me .ndy', label: 'Heading', cursor: 3, auto: true },
   { selector: '.text-me .name-me', label: 'Live typing', cursor: 0, auto: true },
   { selector: '.text-me .desc', label: 'Description', cursor: 1, auto: true },
+  { selector: '.text-me .cv-button', label: 'Download CV', cursor: 5, auto: true },
   { selector: '.profile-card-container > div', label: 'Profile card', cursor: 2, auto: true },
-  { selector: '.logo-item', label: 'Social icons', cursor: 5, auto: true, multiple: true },
 
   // Marquee
   { selector: '.neobrutal-marquee', label: 'Ticker', cursor: 4, noTransform: true },

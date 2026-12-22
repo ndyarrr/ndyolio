@@ -19,6 +19,12 @@
   box-shadow: 8px 8px 0px var(--shadow-color) !important;
 }
 
+/* Popup tidak bergeser saat di-hover */
+.retro-modal-window:hover,
+.retro-modal-window:active {
+  transform: none !important;
+}
+
 .retro-modal-window .window-header {
   background-color: var(--border-color);
   color: var(--bg-color);

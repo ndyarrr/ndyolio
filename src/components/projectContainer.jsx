@@ -464,6 +464,7 @@ function ProjectLightbox({ project, onClose }) {
     useEffect(() => {
         document.addEventListener("keydown", handleKeyDown);
         document.body.style.overflow = "hidden"; // Cegah scroll halaman di belakang
+        document.documentElement.style.overflow = "hidden";
         document.body.classList.add("lightbox-open");
 
         // Auto-play video jika tipe video
@@ -474,6 +475,7 @@ function ProjectLightbox({ project, onClose }) {
         return () => {
             document.removeEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "";
+            document.documentElement.style.overflow = "";
             document.body.classList.remove("lightbox-open");
         };
     }, [handleKeyDown, project.type]);

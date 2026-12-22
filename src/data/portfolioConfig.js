@@ -11,12 +11,17 @@ import Meta4Sec from '../assets/certificates/meta4sec.webp';
 import HackTheWeb from '../assets/certificates/hacktheweb.webp';
 
 /**
- * Pusat konfigurasi konten portfolio.
- * Panduan menambah/menghapus konten: README.md → Mengelola konten portfolio.
- * Untuk project dengan banyak foto (bisa di-slide di lightbox):
- * gunakan `images: [Foto1, Foto2, Foto3]` (bisa tetap pakai `src` untuk 1 foto).
- * Tambahkan `description: 'Pesan/penjelasan...'` untuk menampilkan slide deskripsi di akhir slider lightbox.
+ * Konfigurasi tombol Download CV.
+ * - url: taruh file CV di folder `public/` lalu isi path-nya (contoh: '/cv.pdf'),
+ *        atau isi link eksternal (Google Drive, dll).
+ *        Kosongkan ('') sementara jika CV belum tersedia.
+ * - fileName: nama file saat diunduh (untuk link eksternal biasanya mengikuti nama file di sana).
  */
+export const cvConfig = {
+  url: '',
+  fileName: 'CV-Fandy-Ahmad-Riyanto.pdf',
+};
+
 export const projects = [
   {
     type: 'image',

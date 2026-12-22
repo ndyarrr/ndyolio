@@ -286,16 +286,47 @@
   border-color: var(--border-color);
 }
 
-.social-card.instagram:hover {
-  background-color: #E60023;
-  background-image: linear-gradient(45deg,
+.social-card.instagram {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.social-card.instagram::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(45deg,
       #feda75,
       #fa7e1e,
       #d62976,
       #962fbf,
-      #4f5bd5);
+      #4f5bd5,
+      #d62976,
+      #fa7e1e,
+      #feda75);
+  background-size: 300% 300%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.social-card.instagram:hover {
+  background-color: transparent;
+  background-image: none;
   color: #FFFFFF;
   border-color: var(--border-color);
+}
+
+.social-card.instagram:hover::before {
+  opacity: 1;
+  animation: instagram-color-wave 2.5s ease-in-out infinite;
+}
+
+@keyframes instagram-color-wave {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .dark .social-card.github:hover {

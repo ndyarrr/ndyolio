@@ -3,12 +3,11 @@ import './App.css';
 import BottomNav from "./components/BottomNavbar";
 import ProfileCard from "./components/ProfileCard";
 import TypeText from './components/typeText.jsx';
-import LogoGallery from './components/logoClick.jsx';
 import AboutCard from './components/aboutcard1.jsx';
 import QuotesCard from './components/aboutcard2.jsx';
 import MusicCard from './components/musiccard.jsx';
 import CertificateGallery from './components/CertificateGallery.jsx';
-import { certificates } from './data/portfolioConfig.js';
+import { certificates, cvConfig } from './data/portfolioConfig.js';
 import CardEdu from './components/cardEducation.jsx';
 import ProjectSlider from './components/projectContainer.jsx';
 import ContactForm from './components/ContactForm';
@@ -151,7 +150,7 @@ export default function App() {
               cursorCharacter="|"
             />
             <p className="desc">I'm a passionate developer with a strong interest in creating innovative web applications.</p>
-            <button className="cv-button" onClick={handleCvDownload} style={{ display: 'none' }}>
+            <button className="cv-button" onClick={handleCvDownload}>
               Download CV
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -159,7 +158,6 @@ export default function App() {
                 <line x1="12" y1="15" x2="12" y2="3"></line>
               </svg>
             </button>
-            <LogoGallery className="logo-gallery" />
           </div>
           
           <div className="profile-card-container">
@@ -307,26 +305,33 @@ export default function App() {
       <RetroModal
         isOpen={modalOpen === 'resume'}
         onClose={() => setModalOpen(null)}
-        title="cv_download.exe - System Prompt"
+        title="Dolphin"
       >
         <p style={{ fontWeight: '700', fontSize: '1rem', lineHeight: '1.5', margin: '0 0 16px 0' }}>
-          Apakah Anda ingin mengunduh Curriculum Vitae (CV) dari Fandy Ahmad Riyanto?
+          Would you like to download the Curriculum Vitae (CV) of Fandy Ahmad Riyanto?
         </p>
         <div className="modal-actions">
-          <a 
-            href="#" 
-            className="neobrutal-btn" 
-            style={{ backgroundColor: 'var(--accent-green)', textDecoration: 'none' }}
-            onClick={(e) => {
-              e.preventDefault();
-              alert("Mengunduh CV... (Simulasi sukses!)");
-              setModalOpen(null);
-            }}
-          >
-            UNDUH SEKARANG
-          </a>
+          {cvConfig.url ? (
+            <a
+              href={cvConfig.url}
+              download={cvConfig.fileName}
+              className="neobrutal-btn"
+              style={{ backgroundColor: 'var(--accent-green)', textDecoration: 'none' }}
+              onClick={() => setModalOpen(null)}
+            >
+              Download now
+            </a>
+          ) : (
+            <button
+              className="neobrutal-btn"
+              style={{ backgroundColor: 'var(--card-bg)', cursor: 'not-allowed', opacity: 0.6 }}
+              disabled
+            >
+              CV not available
+            </button>
+          )}
           <button className="neobrutal-btn" style={{ backgroundColor: 'var(--card-bg)' }} onClick={() => setModalOpen(null)}>
-            BATAL
+            Cancel
           </button>
         </div>
       </RetroModal>

@@ -69,6 +69,14 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Kunci scroll halaman utama selama popup/modal terbuka */
+html:has(body.modal-open),
+body.modal-open,
+html:has(body.lightbox-open),
+body.lightbox-open {
+  overflow: hidden;
+}
+
 /* Common Neobrutalist Component classes */
 .neobrutal-card {
   background-color: var(--card-bg);

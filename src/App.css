@@ -124,40 +124,45 @@
   background-color: var(--accent-yellow);
   color: #121212;
   border: 3px solid var(--border-color);
-  box-shadow: 6px 6px 0px var(--shadow-color);
   padding: 12px 36px;
-  border-radius: 6px;
+  border-radius: 0;
   z-index: 1;
   font-size: 1.05rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--accent-yellow);
 }
 
-.cv-button:hover {
-  transform: translate(-3px, -3px);
-  box-shadow: 9px 9px 0px var(--shadow-color);
+.cv-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--accent-yellow), var(--accent-pink), var(--accent-cyan), var(--accent-pink), var(--accent-yellow));
+  background-size: 300% 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.cv-button:active {
-  transform: translate(3px, 3px);
-  box-shadow: 3px 3px 0px var(--shadow-color);
+.cv-button:hover::before {
+  opacity: 1;
+  animation: cv-color-wave 2.5s ease-in-out infinite;
+}
+
+@keyframes cv-color-wave {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
 }
 
 .dark .cv-button {
   background-color: var(--accent-cyan);
   border-color: var(--border-color);
-  box-shadow: 6px 6px 0px var(--border-color);
-}
-
-.dark .cv-button:hover {
-  box-shadow: 9px 9px 0px var(--border-color);
-}
-
-.dark .cv-button:active {
-  box-shadow: 3px 3px 0px var(--border-color);
 }
 
 /* Tactile Logo Gallery boxes */
