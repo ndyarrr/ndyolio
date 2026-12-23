@@ -342,6 +342,10 @@ export default function CollaborativeBuildIntro() {
             gsap.ticker.remove(updateIdleOrbit);
             window.removeEventListener('scroll', onScroll);
             window.removeEventListener('resize', onResize);
+            // Layer ini berisi selection box absolut di koordinat lama. Kalau
+            // cuma disembunyikan (visibility:hidden), box-nya masih memperpanjang
+            // scroll height dan bisa meninggalkan ruang kosong di bawah halaman.
+            gsap.set(layer, { display: 'none' });
           },
         });
       });
@@ -573,6 +577,7 @@ export default function CollaborativeBuildIntro() {
         }
       });
       gsap.set([...cursors, ...selections, layer], { autoAlpha: 0 });
+      gsap.set(layer, { display: 'none' });
       finished = true;
     };
 
